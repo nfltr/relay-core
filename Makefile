@@ -196,6 +196,15 @@ check-spec-drift:
 	./scripts/check-spec-drift.sh maps
 	./scripts/check-spec-drift.sh ci
 
+# check-meta: what scripts/pre-push runs on every push of main, a tag or a
+# land/* branch, at the pushed commit (lane SHIFTLEFT2): spec drift over
+# META_RANGE=A..B (empty: only the code maps), so a drift finding is a
+# push's, never first the train's.
+.PHONY: check-meta
+check-meta:
+	@./scripts/check-spec-drift.sh maps
+	@[ -z "$(META_RANGE)" ] || ./scripts/check-spec-drift.sh "$(META_RANGE)"
+
 # scripts/cicache.sh (the same file in every nfltr repository): the result
 # cache of TLC runs and ProVerif models; a hit skips a check whose inputs
 # did not change. Its soundness test, ahead of the first check using it.
