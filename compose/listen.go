@@ -11,8 +11,10 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
+	"github.com/coreos/go-systemd/v22/activation"
 	"github.com/nfltr/relay-core/platform/config"
 	"github.com/nfltr/relay-core/platform/connlimit"
 	"github.com/nfltr/relay-core/platform/util"
@@ -132,11 +134,20 @@ func Listen(muxOnGRPC bool) (listeners map[string]net.Listener, forget func(), e
 			fixed = append(fixed, port)
 		}
 	}
-	listeners, err = util.GetListeners(fixed, listenHost)
-	if err != nil {
+	handed := map[string]net.Listener{}
+	if fixed, err = takeInherited(handed, fixed); err != nil {
 		closeAll()
 		return nil, nil, err
 	}
+	listeners, err = util.GetListeners(fixed, listenHost)
+	if err != nil {
+		for _, l := range handed {
+			_ = l.Close()
+		}
+		closeAll()
+		return nil, nil, err
+	}
+	maps.Copy(listeners, handed)
 	maps.Copy(listeners, ephemeral)
 	if err := listenOnExtraHosts(listeners, portKeys(muxOnGRPC)); err != nil {
 		for _, l := range listeners {
@@ -347,4 +358,60 @@ func listenHost(port string) string {
 		return viper.GetString("internal.address")
 	}
 	return publicListenHosts()[0]
+}
+
+// inherited is set once Listen took a socket from LISTEN_FDS.
+var inherited atomic.Bool
+
+// InheritedListeners reports whether Listen took a listening socket from
+// the process that started it (a systemd socket unit: LISTEN_FDS,
+// sd_listen_fds(3)). That socket outlives this process, so a second relay
+// process can take connects on it while this one drains (relay-server
+// spec/Handover.tla).
+func InheritedListeners() bool { return inherited.Load() }
+
+// takeInherited moves the listeners the starter handed this process
+// (LISTEN_FDS; activation unsets it, so the relay's own children inherit
+// none) into listeners, by port, and returns the ports of fixed left to
+// bind. A handed socket on a port the relay does not serve is an error: a
+// socket unit and the relay's config that disagree.
+func takeInherited(listeners map[string]net.Listener, fixed []string) ([]string, error) {
+	handed, err := activation.Listeners()
+	if err != nil {
+		return nil, fmt.Errorf("LISTEN_FDS: %w", err)
+	}
+	byPort := map[string]net.Listener{}
+	for _, l := range handed {
+		if l == nil {
+			continue // not a stream socket
+		}
+		ta, ok := l.Addr().(*net.TCPAddr)
+		if !ok {
+			_ = l.Close()
+			continue
+		}
+		byPort[strconv.Itoa(ta.Port)] = l
+	}
+	var rest []string
+	for _, port := range fixed {
+		if l := byPort[port]; l != nil {
+			listeners[port] = l
+			delete(byPort, port)
+			inherited.Store(true)
+			continue
+		}
+		rest = append(rest, port)
+	}
+	if len(byPort) > 0 {
+		var stray []string
+		for port, l := range byPort {
+			stray = append(stray, port)
+			_ = l.Close()
+		}
+		for _, l := range listeners {
+			_ = l.Close()
+		}
+		return nil, fmt.Errorf("LISTEN_FDS: sockets on ports %s, which no relay port is configured to", strings.Join(stray, ","))
+	}
+	return rest, nil
 }

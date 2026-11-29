@@ -206,13 +206,17 @@ const offlineHold = 500 * time.Millisecond
 const offlineRecheck = 250 * time.Millisecond
 
 // reachHeld is Reach, holding an offline answer of a t.Hold open up to
-// offlineHold (and ctx): it asks again as soon as an agent's TCP stream registers here, and
+// offlineHold, or MissHold in a handover's window (and ctx): it asks again as soon as an agent's TCP stream registers here, and
 // every offlineRecheck.
 func (c *Core) reachHeld(ctx context.Context, caller identity.Principal, t Target) (string, string, error) {
 	if !t.Hold {
 		return c.Reach(ctx, caller, t)
 	}
-	hold := time.NewTimer(offlineHold)
+	d := offlineHold
+	if c.MissHold > d && time.Now().Before(c.HoldMissesUntil) {
+		d = c.MissHold // a handover: the agent may still be moving here (Core.HoldMissesUntil)
+	}
+	hold := time.NewTimer(d)
 	defer hold.Stop()
 	for {
 		registered := c.TCPDispatcher.nextRegistration() // before Reach: none is missed

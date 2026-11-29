@@ -153,3 +153,40 @@ type linkOpenerFunc func(context.Context, TCPEndpoint) (PeerSession, error)
 func (f linkOpenerFunc) OpenAgent(ctx context.Context, ep TCPEndpoint) (PeerSession, error) {
 	return f(ctx, ep)
 }
+
+// A process that took the listening socket while the one before it still
+// holds the agents (relay-server spec/Handover.tla: the new process's miss
+// hold, H > G + B) holds a held open of an offline agent up to MissHold
+// while HoldMissesUntil has not passed: an agent that moves meanwhile gets
+// the session (Unhold); one that never comes is answered offline at H
+// (Miss). After the window the hold is offlineHold again.
+func TestOpenHoldsMissesLongerInTheHandoverWindow(t *testing.T) {
+	const h = time.Second
+	var registerAt time.Time
+	c := &Core{TCPDispatcher: NewTCPDispatcher(slog.New(slog.DiscardHandler), nil, directory.NewNoOpInventory()), MissHold: h}
+	c.Reach = func(_ context.Context, _ identity.Principal, tg Target) (string, string, error) {
+		if !registerAt.IsZero() && time.Now().After(registerAt) {
+			// reached: any answer but offline ends the hold (a refusal: no dial here)
+			return "", "", &Refusal{Reason: relayv1.ErrorReason_ERROR_REASON_FEATURE_UNSUPPORTED, Msg: "reached", AgentID: tg.Agent}
+		}
+		return "", "", &Refusal{Reason: relayv1.ErrorReason_ERROR_REASON_AGENT_OFFLINE, Msg: "offline", AgentID: tg.Agent}
+	}
+	open := func() (time.Duration, error) {
+		start := time.Now()
+		_, err := c.Open(context.Background(), identity.Principal{}, Target{Agent: "moving", Service: "22", Hold: true})
+		return time.Since(start), err
+	}
+	c.HoldMissesUntil = time.Now().Add(time.Hour)
+	if took, err := open(); !errors.Is(err, ErrOffline) || took < h {
+		t.Errorf("in the window, an agent that never comes: %v after %v, want ErrOffline after %v", err, took, h)
+	}
+	registerAt = time.Now().Add(offlineHold + 200*time.Millisecond) // past the plain hold, within H
+	if took, err := open(); errors.Is(err, ErrOffline) || took >= h {
+		t.Errorf("in the window, an agent that moves within H: %v after %v, want it reached", err, took)
+	}
+	registerAt = time.Time{}
+	c.HoldMissesUntil = time.Now().Add(-time.Second)
+	if took, err := open(); !errors.Is(err, ErrOffline) || took >= h {
+		t.Errorf("after the window: %v after %v, want ErrOffline after offlineHold", err, took)
+	}
+}
