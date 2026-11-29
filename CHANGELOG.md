@@ -10,6 +10,18 @@ changes listed (from the first tag on).
 
 ## [Unreleased] (v0.19.0: the API changes since v0.18.0)
 
+### Added: a relay restart without a cut, the core's part (lane HANDOVER)
+
+`compose.Listen` serves a port on the listening socket a systemd socket
+unit handed the process (`LISTEN_FDS`, sd_listen_fds(3); go-systemd
+`activation`) and binds nothing there; a handed socket no relay port
+names is an error. `compose.InheritedListeners` reports it. Two relay
+processes then share one listening socket during a release (relay-server
+`spec/Handover.tla`). `session.Core.HoldMissesUntil` and `MissHold`: a
+held open of an offline agent that starts before `HoldMissesUntil`
+waits up to `MissHold` (not 500 ms) for the agent to move to this
+process. Additions only: no migration (`api/v0.20.7.txt`).
+
 ### Added: a refused machine is told why on every relay path (lane REFUSALWHY2)
 
 A provider refuses a machine with `identity.ErrMachineRevoked`,
