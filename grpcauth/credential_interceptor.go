@@ -115,8 +115,8 @@ func metadataPrincipal(ctx context.Context, auth *identity.Authenticator) (ident
 		if errors.Is(err, identity.ErrBalanceExhausted) {
 			return p, balanceExhaustedStatus().Err()
 		}
-		if errors.Is(err, identity.ErrMachineNotEnrolled) {
-			return p, relaystatus.New(codes.Unauthenticated, relayv1.ErrorReason_ERROR_REASON_MACHINE_NOT_ENROLLED, err.Error()).Err() // says how to enrol
+		if reason, ok := relaystatus.MachineReason(err); ok {
+			return p, relaystatus.New(codes.Unauthenticated, reason, err.Error()).Err() // says why, and how to enrol
 		}
 		return p, status.Error(codes.Unauthenticated, "invalid credential")
 	}

@@ -10,6 +10,21 @@ changes listed (from the first tag on).
 
 ## [Unreleased] (v0.19.0: the API changes since v0.18.0)
 
+### Added: a refused machine is told why on every relay path (lane REFUSALWHY2)
+
+A provider refuses a machine with `identity.ErrMachineRevoked`,
+`identity.ErrMachineExpired` (its certificate expired past the renewal
+grace) or `identity.ErrMachineNotEnrolled`; the gRPC admission
+(`grpcauth`), the data connection's upgrade (`frontend/connect`) and the
+relay's own HTTP routes (`compose`) answer each Unauthenticated / 401 with
+its reason (`ERROR_REASON_MACHINE_REVOKED`, `_EXPIRED`, `_NOT_ENROLLED`)
+in the google.rpc.ErrorInfo, one mapping (`relaystatus.MachineReason`).
+Before, every machine refusal but "not enrolled" read "invalid
+credential" (gRPC) or 401 "authentication required" with no reason.
+Old clients keep the status code. Additions only: no migration
+(`api/v0.20.5.txt`). Requires relay proto and client with the two new
+reasons (relay `land/REFUSALWHY2`).
+
 ### Changed: the agent wire's package, hop headers, defaults and metric names (lane RPCRENAME)
 
 A hard cut with relay proto's client generation 4 (the agent wire is

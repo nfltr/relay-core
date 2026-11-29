@@ -119,8 +119,8 @@ func (f *Frontend) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		relaystatus.WriteHTTP(w, http.StatusPaymentRequired, codes.FailedPrecondition, relayv1.ErrorReason_ERROR_REASON_BALANCE_EXHAUSTED, err.Error())
 		return
 	}
-	if errors.Is(err, identity.ErrMachineNotEnrolled) {
-		relaystatus.WriteHTTP(w, http.StatusUnauthorized, codes.Unauthenticated, relayv1.ErrorReason_ERROR_REASON_MACHINE_NOT_ENROLLED, err.Error()) // says how to enrol
+	if reason, ok := relaystatus.MachineReason(err); ok {
+		relaystatus.WriteHTTP(w, http.StatusUnauthorized, codes.Unauthenticated, reason, err.Error()) // says why, and how to enrol
 		return
 	}
 	if caller.Provider == "" && cfg.NF1 && dataplane.IsUpgrade(r) && r.URL.Path == dataplane.UpgradePath {

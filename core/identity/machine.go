@@ -33,6 +33,16 @@ var machineB32 = base32.NewEncoding("abcdefghijklmnopqrstuvwxyz234567").WithPadd
 // machine) instead of retrying.
 var ErrMachineNotEnrolled = errors.New("machine_not_enrolled: this credential names no enrolled machine; enrol with `nfltr config login` or the dashboard's Add machine")
 
+// ErrMachineRevoked and ErrMachineExpired: a provider refuses the
+// credential of a machine that was revoked, or whose certificate expired
+// past the renewal grace (relay-server security.MachineByCert). Typed so
+// the relay's refusal names the reason (relaystatus.MachineReason) and the
+// client says it (relay-server docs/decisions/machine-refusal-reason-2026-11-29.md).
+var (
+	ErrMachineRevoked = errors.New("machine_revoked: this machine was revoked; enrol it again")
+	ErrMachineExpired = errors.New("machine_offline_too_long: this machine was offline for more than 90 days; sign it in again")
+)
+
 // NewMachineID returns a fresh random id (crypto/rand).
 func NewMachineID() MachineID {
 	var b [16]byte
