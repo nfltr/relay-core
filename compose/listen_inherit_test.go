@@ -22,7 +22,8 @@ import (
 // one listening socket during a release (relay-server spec/Handover.tla
 // NoRefusal). The parent holds the socket, as the socket unit does; without
 // the inherited socket the child's bind fails with "address already in
-// use".
+// use". A second handed socket, on a port Listen does not serve, waits for
+// InheritedListener (nfltr-relay's HTTP redirect port).
 func TestListenTakesInheritedSockets(t *testing.T) {
 	if port := os.Getenv("RELAYCORE_INHERIT_CHILD_PORT"); port != "" {
 		inheritChild(t, port)
@@ -38,9 +39,19 @@ func TestListenTakesInheritedSockets(t *testing.T) {
 		t.Fatal(err)
 	}
 	port := strconv.Itoa(held.Addr().(*net.TCPAddr).Port)
+	other, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer other.Close() //nolint:errcheck
+	f2, err := other.(*net.TCPListener).File()
+	if err != nil {
+		t.Fatal(err)
+	}
+	otherPort := strconv.Itoa(other.Addr().(*net.TCPAddr).Port)
 	cmd := exec.Command(os.Args[0], "-test.run=^TestListenTakesInheritedSockets$", "-test.v") // #nosec G204 -- the test binary itself
-	cmd.ExtraFiles = []*os.File{f}                                                            // fd 3, SD_LISTEN_FDS_START
-	cmd.Env = append(os.Environ(), "RELAYCORE_INHERIT_CHILD_PORT="+port, "LISTEN_FDS=1")
+	cmd.ExtraFiles = []*os.File{f, f2}                                                        // fd 3, SD_LISTEN_FDS_START
+	cmd.Env = append(os.Environ(), "RELAYCORE_INHERIT_CHILD_PORT="+port, "RELAYCORE_INHERIT_CHILD_OTHER="+otherPort, "LISTEN_FDS=2")
 	out, err := cmd.StdoutPipe()
 	if err != nil {
 		t.Fatal(err)
@@ -50,6 +61,7 @@ func TestListenTakesInheritedSockets(t *testing.T) {
 		t.Fatal(err)
 	}
 	_ = f.Close()
+	_ = f2.Close()
 	lines := make(chan string, 64)
 	go func() {
 		for s := bufio.NewScanner(out); s.Scan(); {
@@ -100,6 +112,18 @@ func inheritChild(t *testing.T, port string) {
 	}
 	if v := os.Getenv("LISTEN_FDS"); v != "" {
 		t.Fatalf("LISTEN_FDS=%s left for the relay's own children", v)
+	}
+	other := os.Getenv("RELAYCORE_INHERIT_CHILD_OTHER")
+	if listeners[other] != nil {
+		t.Fatalf("Listen served the handed port %s no relay port names", other)
+	}
+	if o := InheritedListener(other); o == nil {
+		t.Fatalf("InheritedListener(%s) = nil, want the second handed socket", other)
+	} else {
+		_ = o.Close()
+	}
+	if InheritedListener(other) != nil {
+		t.Fatal("InheritedListener gave the socket out twice")
 	}
 	l := listeners[port]
 	if l == nil {

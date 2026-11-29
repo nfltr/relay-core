@@ -360,21 +360,38 @@ func listenHost(port string) string {
 	return publicListenHosts()[0]
 }
 
-// inherited is set once Listen took a socket from LISTEN_FDS.
+// inherited is set once Listen was handed a socket (LISTEN_FDS).
 var inherited atomic.Bool
 
-// InheritedListeners reports whether Listen took a listening socket from
+// InheritedListeners reports whether Listen was handed listening sockets by
 // the process that started it (a systemd socket unit: LISTEN_FDS,
 // sd_listen_fds(3)). That socket outlives this process, so a second relay
 // process can take connects on it while this one drains (relay-server
 // spec/Handover.tla).
 func InheritedListeners() bool { return inherited.Load() }
 
+// spare holds the handed sockets on ports Listen does not serve (the
+// binary's own, as nfltr-relay's HTTP redirect port) for InheritedListener.
+var spare = struct {
+	sync.Mutex
+	byPort map[string]net.Listener
+}{byPort: map[string]net.Listener{}}
+
+// InheritedListener returns the socket handed on port that Listen did not
+// take (once; nil: none), for a listener the binary binds itself. A handed
+// socket nothing takes gets no accept: its connects wait in the backlog.
+func InheritedListener(port string) net.Listener {
+	spare.Lock()
+	defer spare.Unlock()
+	l := spare.byPort[port]
+	delete(spare.byPort, port)
+	return l
+}
+
 // takeInherited moves the listeners the starter handed this process
 // (LISTEN_FDS; activation unsets it, so the relay's own children inherit
-// none) into listeners, by port, and returns the ports of fixed left to
-// bind. A handed socket on a port the relay does not serve is an error: a
-// socket unit and the relay's config that disagree.
+// none) into listeners, by port, keeps the others for InheritedListener,
+// and returns the ports of fixed left to bind.
 func takeInherited(listeners map[string]net.Listener, fixed []string) ([]string, error) {
 	handed, err := activation.Listeners()
 	if err != nil {
@@ -391,27 +408,19 @@ func takeInherited(listeners map[string]net.Listener, fixed []string) ([]string,
 			continue
 		}
 		byPort[strconv.Itoa(ta.Port)] = l
+		inherited.Store(true)
 	}
 	var rest []string
 	for _, port := range fixed {
 		if l := byPort[port]; l != nil {
 			listeners[port] = l
 			delete(byPort, port)
-			inherited.Store(true)
 			continue
 		}
 		rest = append(rest, port)
 	}
-	if len(byPort) > 0 {
-		var stray []string
-		for port, l := range byPort {
-			stray = append(stray, port)
-			_ = l.Close()
-		}
-		for _, l := range listeners {
-			_ = l.Close()
-		}
-		return nil, fmt.Errorf("LISTEN_FDS: sockets on ports %s, which no relay port is configured to", strings.Join(stray, ","))
-	}
+	spare.Lock()
+	maps.Copy(spare.byPort, byPort)
+	spare.Unlock()
 	return rest, nil
 }

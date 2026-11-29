@@ -1,4 +1,5 @@
 Compatible changes:
 - ./core/session.Core.HoldMissesUntil: added
 - ./core/session.Core.MissHold: added
+- ./compose.InheritedListener: added
 - ./compose.InheritedListeners: added

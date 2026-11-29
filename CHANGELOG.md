@@ -14,8 +14,10 @@ changes listed (from the first tag on).
 
 `compose.Listen` serves a port on the listening socket a systemd socket
 unit handed the process (`LISTEN_FDS`, sd_listen_fds(3); go-systemd
-`activation`) and binds nothing there; a handed socket no relay port
-names is an error. `compose.InheritedListeners` reports it. Two relay
+`activation`) and binds nothing there; a handed socket on a port it does not serve
+waits for the binary's own listener (`compose.InheritedListener(port)`:
+nfltr-relay's HTTP redirect port). `compose.InheritedListeners` reports a
+handover. Two relay
 processes then share one listening socket during a release (relay-server
 `spec/Handover.tla`). `session.Core.HoldMissesUntil` and `MissHold`: a
 held open of an offline agent that starts before `HoldMissesUntil`
