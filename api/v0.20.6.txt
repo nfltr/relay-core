@@ -1,0 +1,4 @@
+Compatible changes:
+- ./core/relaystatus.MachineReason: added
+- ./core/identity.ErrMachineExpired: added
+- ./core/identity.ErrMachineRevoked: added
