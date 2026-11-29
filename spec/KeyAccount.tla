@@ -20,7 +20,11 @@
 (* with a new key rebinds the line (Rotate); the old certificate is still   *)
 (* unexpired but authenticates nothing. The API key cut (lane L4S): no line *)
 (* holds a bearer key any more, so Generate and Join (`keys generate`) are  *)
-(* gone and every machine is a certificate machine.                         *)
+(* gone and every machine is a certificate machine. The admin's sign-in   *)
+(* (lane SIGNINJOIN, nfltr/nfltr docs/decisions/first-five-budget-2026-11-29.md *)
+(* "Part C"): an ID token of the operator's IdP for this relay, its nonce    *)
+(* naming a key, spends the first start's admin code for that key; it      *)
+(* writes no organisation state (members: the root's, nfltr spec/identity). *)
 EXTENDS FiniteSets, Naturals
 
 CONSTANTS
@@ -42,11 +46,13 @@ VARIABLES
     bound,  \* each machine's line: the key it binds (None: not enrolled)
     certs,  \* the certificates the CA signed: <<machine, key>> (none expire here)
     snap,   \* a reload's read of the file (the machines its lines hold), None between reloads
-    revoked \* history: the machines a revoke took out of the file
+    revoked, \* history: the machines a revoke took out of the file
+    signedIn, \* history: the sign-ins that admitted a machine, <<token, machine, key>>
+    members  \* the organisation's members: the root's (nfltr spec/identity), never the relay's
 
-vars == <<live, used, acct, nm, fixed, code, spent, bound, certs, snap, revoked>>
+vars == <<live, used, acct, nm, fixed, code, spent, bound, certs, snap, revoked, signedIn, members>>
 cvars == <<code, spent, bound, certs>>
-rvars == <<snap, revoked>>
+rvars == <<snap, revoked, signedIn, members>>
 
 \* The name n is free in account a (live machines only: a revoked machine's
 \* name is free at once).
@@ -65,6 +71,17 @@ Init ==
     /\ code = [c \in Codes |-> None] /\ spent = [c \in Codes |-> {}]
     /\ bound = [m \in Ids |-> None] /\ certs = {}
     /\ snap = None /\ revoked = {}
+    /\ signedIn = {} /\ members = {}
+
+\* The first start's code (admin-enrol-code) and its machine's name.
+AdminCode == CHOOSE c \in Codes : TRUE
+Admin == CHOOSE n \in Names : TRUE
+
+\* An ID token as the relay sees it: the relay it is for (its iss and aud:
+\* "me" this relay's IdP and client id, "other" any other) and the key its
+\* nonce names (None: a nonce that names no key). The admin e-mail, the
+\* signature and the times are one check, folded into "me".
+Tokens == {"me", "other"} \X (Keys \cup {None})
 
 \* `nfltr-relay machines code --name n [--account j]`: a single-use code
 \* for a machine named n, in j's account (resolved now: j a machine the
@@ -83,11 +100,11 @@ MintCode(c, n, j) ==
 \* a reload holds from its read of the file to its apply (mutant
 \* reload-outside-lock: the read before the lock, as keyfile before
 \* relay-core ddeb3b0).
-Enrol(c, m, k) ==
+EnrolBy(c, m, k, reuse) ==
     LET a == IF code[c].acct = None THEN m ELSE code[c].acct IN
     /\ snap = None \/ Mutant = "reload-outside-lock"
     /\ code[c] # None
-    /\ spent[c] = {} \/ Mutant = "code-reuse"
+    /\ spent[c] = {} \/ reuse
     /\ m \notin used
     /\ NameFree(a, code[c].name) \/ Mutant = "code-dup-name"
     /\ live' = live \cup {m} /\ used' = used \cup {m}
@@ -96,7 +113,24 @@ Enrol(c, m, k) ==
     /\ bound' = [bound EXCEPT ![m] = k]
     /\ certs' = certs \cup {<<m, k>>}
     /\ UNCHANGED code
-    /\ UNCHANGED rvars
+
+Enrol(c, m, k) == EnrolBy(c, m, k, Mutant = "code-reuse") /\ UNCHANGED rvars
+
+\* The enrol route {token t, csr for k} on a relay with --sign-in: t is for
+\* this relay and its nonce names k (the CSR's key); the relay then spends
+\* the admin code for k, as Enrol (mutant signin-replay: the sign-in mints
+\* its own admin code each time, so a replayed token admits again;
+\* signin-other-relay: no iss/aud check; signin-no-key: a nonce naming no
+\* key is taken; signin-grants-org: the sign-in makes an organisation
+\* member).
+SignIn(t, m, k) ==
+    /\ t[1] = "me" \/ Mutant = "signin-other-relay"
+    /\ t[2] = k \/ (Mutant = "signin-no-key" /\ t[2] = None)
+    /\ code[AdminCode] = [name |-> Admin, acct |-> None]
+    /\ EnrolBy(AdminCode, m, k, Mutant = "signin-replay")
+    /\ signedIn' = signedIn \cup {<<t, m, k>>}
+    /\ members' = IF Mutant = "signin-grants-org" THEN members \cup {m} ELSE members
+    /\ UNCHANGED <<snap, revoked>>
 
 \* The reissue route: a certificate that authenticates, a CSR for k and
 \* the proof signed by the old key. The same key renews; a new key
@@ -117,7 +151,7 @@ Revoke(m) ==
          THEN acct' = [x \in Ids |-> IF x \in live /\ acct[x] = m /\ x # m THEN x ELSE acct[x]]
          ELSE UNCHANGED acct
     /\ revoked' = revoked \cup {m}
-    /\ UNCHANGED <<used, nm, fixed, snap>>
+    /\ UNCHANGED <<used, nm, fixed, snap, signedIn, members>>
     /\ UNCHANGED cvars
 
 \* A reload (Watch, after any write of the file) in two steps, as
@@ -130,7 +164,7 @@ Revoke(m) ==
 ReadFile ==
     /\ snap = None
     /\ snap' = live
-    /\ UNCHANGED <<live, used, acct, nm, fixed, revoked>>
+    /\ UNCHANGED <<live, used, acct, nm, fixed, revoked, signedIn, members>>
     /\ UNCHANGED cvars
 
 Apply(m, n, a) ==
@@ -144,18 +178,19 @@ Apply(m, n, a) ==
               /\ \A x \in kept \ {m} : acct[x] = a => nm[x] # n
               /\ acct' = [acct EXCEPT ![m] = a] /\ nm' = [nm EXCEPT ![m] = n]
     /\ live' = kept
-    /\ UNCHANGED <<used, fixed, revoked>>
+    /\ UNCHANGED <<used, fixed, revoked, signedIn, members>>
     /\ UNCHANGED cvars
 
 Refuse ==
     /\ snap # None
     /\ snap' = None
-    /\ UNCHANGED <<live, used, acct, nm, fixed, revoked>>
+    /\ UNCHANGED <<live, used, acct, nm, fixed, revoked, signedIn, members>>
     /\ UNCHANGED cvars
 
 Next ==
     \/ \E c \in Codes, n \in Names, j \in Ids \cup {None} : MintCode(c, n, j)
     \/ \E c \in Codes, m \in Ids, k \in Keys : Enrol(c, m, k)
+    \/ \E t \in Tokens, m \in Ids, k \in Keys : SignIn(t, m, k)
     \/ \E m \in Ids, k \in Keys : Reissue(m, k)
     \/ \E m \in Ids : Revoke(m)
     \/ ReadFile
@@ -178,6 +213,8 @@ TypeOK ==
     /\ certs \subseteq used \X Keys
     /\ snap = None \/ snap \subseteq used
     /\ revoked \subseteq used
+    /\ signedIn \subseteq Tokens \X used \X Keys
+    /\ members \subseteq used
 
 \* A machine's account never changes after enrolment.
 AccountStable == \A m \in used : acct[m] = fixed[m]
@@ -214,6 +251,19 @@ EnrolledAsCoded == \A c \in Codes, m \in Ids : m \in spent[c] =>
 \* machine enrolled after its read (mutant reload-outside-lock).
 ReloadRevokesNoEnrolled == used \ live \subseteq revoked
 
+\* The sign-in admits only with a token for this relay (its IdP and client id).
+SignInForThisRelay == \A e \in signedIn : e[1][1] = "me"
+
+\* The machine a sign-in admitted was enrolled with the key its token's
+\* nonce names: a stolen token admits no other key.
+SignInBoundKey == \A e \in signedIn : e[1][2] = e[3] /\ e[2] \in spent[AdminCode]
+
+\* The sign-in admits at most one machine: a replay admits no second key.
+SignInOnce == \A e, f \in signedIn : e[2] = f[2]
+
+\* No relay action makes an organisation member: the root's pins decide.
+SignInGrantsNoMembership == members = {}
+
 \* Witnesses (checked violated: the states the invariants guard are reached).
 \* Two machines of one account whose first machine was revoked.
 WitnessOutlivesFirst == ~\E x, y \in live : x # y /\ acct[x] = acct[y] /\ acct[x] \notin live
@@ -227,6 +277,10 @@ WitnessCodeJoins == ~\E c \in Codes, m \in Ids : m \in spent[c] /\ acct[m] # m
 WitnessRotatedAway == ~\E m \in live, k \in Keys : <<m, k>> \in certs /\ bound[m] # k
 \* A machine revoked while a reload's read still holds it.
 WitnessRevokedDuringReload == ~\E m \in revoked : snap # None /\ m \in snap
+\* A machine the sign-in admitted.
+WitnessSignedIn == signedIn = {}
+\* A machine the sign-in admitted whose key a rotation replaced since.
+WitnessSignedInRotated == ~\E e \in signedIn : e[2] \in live /\ bound[e[2]] # e[3]
 \* A signed certificate of a revoked machine.
 WitnessCertOfRevoked == ~\E m \in used \ live, k \in Keys : <<m, k>> \in certs
 =============================================================================

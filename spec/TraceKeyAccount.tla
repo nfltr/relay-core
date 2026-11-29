@@ -30,7 +30,7 @@ Load(m, n, a, k) ==
     /\ bound' = [bound EXCEPT ![m] = k]
     /\ certs' = certs \cup {<<m, k>>}
     /\ revoked' = revoked \cup r
-    /\ UNCHANGED <<code, spent, snap>>
+    /\ UNCHANGED <<code, spent, snap, signedIn, members>>
 
 Step ==
     CASE E.ev = "Load" -> Load(E.m, E.n, E.a, E.k)

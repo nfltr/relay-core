@@ -527,6 +527,7 @@ check)
 	run Directory.cfg Directory.tla
 	run KeyAccount.cfg KeyAccount.tla
 	run KeyAccountCert.cfg KeyAccount.tla
+	run KeyAccountSignIn.cfg KeyAccount.tla
 	run AccountLimit.cfg AccountLimit.tla
 	run Failover.cfg Failover.tla
 	run FailoverShare.cfg Failover.tla
@@ -574,6 +575,15 @@ mutants)
 	done
 	for w in RotatedAway CertOfRevoked; do
 		expect KeyAccountCert.cfg KeyAccount.tla "witness:$w" -e "s/^    EnrolledAsCoded$/    Witness$w/"
+	done
+	# The admin's sign-in (lane SIGNINJOIN).
+	for b in signin-other-relay signin-no-key signin-grants-org; do
+		expect KeyAccountSignIn.cfg KeyAccount.tla "signin:$b" -e "$m$b\"/"
+	done
+	# A replay is EnrolCodeSingleUse's too: without it, SignInOnce catches it.
+	expect KeyAccountSignIn.cfg KeyAccount.tla "signin:signin-replay" -e "${m}signin-replay\"/" -e '/^    EnrolCodeSingleUse$/d'
+	for w in SignedIn SignedInRotated; do
+		expect KeyAccountSignIn.cfg KeyAccount.tla "witness:$w" -e "s/^    SignInOnce$/    Witness$w/"
 	done
 	# AccountLimit.tla: an account's own connection limits (CONNLIMIT).
 	for b in count-by-ip-only cache-stale-plan release-twice; do

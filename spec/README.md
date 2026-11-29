@@ -1178,6 +1178,39 @@ account at once), `WitnessNameInTwoAccounts`, `WitnessCodeJoins`, `WitnessRevoke
 `TestCodeJoinsAccount`, `TestTokenIsNotACredential` (no token
 authenticates, not even a machine's public key DER).
 
+**The admin's sign-in** (lane SIGNINJOIN; nfltr/nfltr
+`docs/decisions/first-five-budget-2026-11-29.md` "Part C"). `SignIn(t, m,
+k)`: on a relay run with `--sign-in`, the enrol route takes an ID token `t`
+instead of a code; `t` is `<<relay, key>>` as the relay sees it (`"me"`:
+its IdP's `iss`, its client id in `aud`, the admin e-mail, a good signature
+and times; `"other"`: any of those fails; the key its nonce names, `None`
+for none). With `t` for this relay and naming the CSR's key `k`, the relay
+spends the first start's admin code (`AdminCode`, for `Admin` in its own
+account) for `k`, as `Enrol`. `members` is the organisation's membership:
+the root's (nfltr `spec/identity`), which no action here changes.
+Invariants: `SignInForThisRelay`, `SignInBoundKey` (the machine's line
+binds the key the token's nonce names), `SignInOnce` (one machine, so a
+replay admits no second key), `SignInGrantsNoMembership`.
+`KeyAccountSignIn.cfg` (3 ids, 2 names, 2 codes, 2 keys, the 6 tokens:
+318,550 states (70,998 distinct), `COVERAGE=1` takes every action).
+Mutants: `signin-other-relay` (no `iss`/`aud` check), `signin-no-key` (a
+nonce naming no key taken), `signin-replay` (the sign-in mints its own
+admin code each time; caught by `EnrolCodeSingleUse` and, without it, by
+`SignInOnce`), `signin-grants-org` (the sign-in makes a member). Witnesses
+`WitnessSignedIn`, `WitnessSignedInRotated`. The sign-in's spend is
+`KeyManager.Enrol`, so its trace line is an `Enrol` (accepted as one).
+
+| action | Go |
+|---|---|
+| `SignIn(t, m, k)` | relay-server `internal/adapters/inbound/relay/keyfile_signin.go` (the enrol route with `token`: `provider/oidc` verifies `t`, `appenrol.CheckNonce` the key, then `KeyManager.Enrol` with `admin-enrol-code`) |
+
+| assumption | source |
+|---|---|
+| An ID token's signature, `iss`, `aud` and times are the IdP's: only it holds the JWKS's private keys | OpenID Connect Core 1.0 §3.1.3.7 |
+| The nonce is copied into the ID token unchanged | OpenID Connect Core 1.0 §3.1.2.1, §2 (`nonce`) |
+| A CSR's signature shows its sender holds the key | RFC 2986 §3 |
+| The clock is within a minute (the token's `exp`) | `provider/oidc` `ClockSkew` |
+
 ### KeyAccount traces
 
 `make spec-traces` (and `scripts/spec.sh katraces` alone, minutes: one
