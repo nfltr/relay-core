@@ -1206,8 +1206,8 @@ admin code each time; caught by `EnrolCodeSingleUse` and, without it, by
 
 | assumption | source |
 |---|---|
-| An ID token's signature, `iss`, `aud` and times are the IdP's: only it holds the JWKS's private keys | OpenID Connect Core 1.0 §3.1.3.7 |
-| The nonce is copied into the ID token unchanged | OpenID Connect Core 1.0 §3.1.2.1, §2 (`nonce`) |
+| An ID token's signature, `iss`, `aud` and times are the IdP's: only it holds the JWKS's private keys | OpenID Connect Core 1.0, "ID Token Validation" |
+| The nonce is copied into the ID token unchanged | OpenID Connect Core 1.0, "ID Token" (`nonce`) and "Authentication Request" |
 | A CSR's signature shows its sender holds the key | RFC 2986 §3 |
 | The clock is within a minute (the token's `exp`) | `provider/oidc` `ClockSkew` |
 
