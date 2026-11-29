@@ -1202,6 +1202,7 @@ admin code each time; caught by `EnrolCodeSingleUse` and, without it, by
 
 | action | Go |
 |---|---|
+| `EnrolBy(c, m, k, reuse)` | `Enrol`'s step with the code's reuse as a parameter (`Enrol`: mutant `code-reuse`; `SignIn`: mutant `signin-replay`), `KeyManager.Enrol` |
 | `SignIn(t, m, k)` | relay-server `internal/adapters/inbound/relay/keyfile_signin.go` (the enrol route with `token`: `provider/oidc` verifies `t`, `appenrol.CheckNonce` the key, then `KeyManager.Enrol` with `admin-enrol-code`) |
 
 | assumption | source |
