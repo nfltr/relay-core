@@ -11,10 +11,10 @@ require (
 	github.com/grpc-ecosystem/go-grpc-middleware v1.4.0
 	github.com/grpc-ecosystem/go-grpc-middleware/providers/prometheus v1.0.0
 	github.com/hashicorp/golang-lru/v2 v2.0.7
-	github.com/nfltr/link v0.14.1
+	github.com/nfltr/link v0.14.2
 	github.com/nfltr/link/peerlink/quiclink v0.10.1
 	github.com/nfltr/quic-go v0.63.1-nfltr.11
-	github.com/nfltr/relay/client v0.29.5-0.20261130101709-946117bac736
+	github.com/nfltr/relay/client v0.29.5
 	github.com/nfltr/relay/proto v0.23.2
 	github.com/pires/go-proxyproto v0.16.0
 	github.com/prometheus/client_golang v1.23.2
