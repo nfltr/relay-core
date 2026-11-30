@@ -51,7 +51,7 @@ type Target struct {
 	// the instances not to pick (pb.TCPData.exclude): agent refs or
 	// machine names.
 	Exclude []string
-	// Name, on an open by name (pb.TCPData.name), is its target as typed,
+	// Name, on an open by name (pb.TCPData.Name), is its target as typed,
 	// "<where>/<service>", with Agent empty: ResolveName resolves it.
 	Name string
 	// NF1, non-zero, is a capability address's rendezvous id
