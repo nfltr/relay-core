@@ -4,7 +4,7 @@
 package session
 
 // An open by name, "<where>/<service>" as the user typed it
-// (pb.TCPData.name; nfltr docs/decisions/cat-parity-2026-11-30.md "Lane
+// (pb.TCPData.Name; nfltr docs/decisions/cat-parity-2026-11-30.md "Lane
 // CATOPEN4: open by name"): the relay resolves <where> at the open, as the
 // client's lookup did before from the relay's listing: a machine of the
 // caller's account (by id or name), else an organisation group whose
