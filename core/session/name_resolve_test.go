@@ -115,3 +115,37 @@ func TestResolveTargetByName(t *testing.T) {
 		t.Fatalf("a plain open of an e2ee service: %v, want E2EE_REQUIRED", err)
 	}
 }
+
+// TestResolveNameAfresh: each resolution of a name reads the relay's
+// directory anew, so a held open of a machine none of whose agents is
+// online (the agent named like the service) finds the machine's agent of
+// another name once it is back: Core.reachHeld asks Reach again at each
+// registration and recheck. nfltr lane NIGHTLYRED: a dial during agent
+// web's reconnect was held for <web's id>-blob for its whole open timeout.
+func TestResolveNameAfresh(t *testing.T) {
+	policy := &servicePolicy{deny: map[identity.MachineID]bool{}, names: map[string]identity.MachineID{"web": testMachine("web")}}
+	d := newServiceDispatcher(t, policy)
+	caller := machinePrincipal("caller", serviceOwner)
+	if got, _, r := d.ResolveName(t.Context(), caller, d.DialReaches(caller), Target{Name: "web/blob"}); r != nil || got != testRef("web", "blob") {
+		t.Fatalf("web offline: %q, %v; want %s held", got, r, testRef("web", "blob"))
+	}
+	ref := publishAgent(t, d, "web", "web", serviceOwner, "blob=tcp")
+	if got, _, r := d.ResolveName(t.Context(), caller, d.DialReaches(caller), Target{Name: "web/blob"}); r != nil || got != ref {
+		t.Fatalf("web back: %q, %v; want %s", got, r, ref)
+	}
+}
+
+// TestOldRelayRefusesAnOpenByName: what a relay before pb.TCPData.name
+// sees of an open by name, an open naming no agent, it refuses
+// INVALID_ARGUMENT "invalid agent ID": the answer the client names as a
+// relay too old (relay client/nfnet nameUnresolved).
+func TestOldRelayRefusesAnOpenByName(t *testing.T) {
+	d := newServiceDispatcher(t, AccountIsOneGroup{})
+	d.TCPDispatcher = NewTCPDispatcher(slog.New(slog.DiscardHandler), nil, nil)
+	caller := machinePrincipal("caller", serviceOwner)
+	var r *Refusal
+	_, _, err := d.ResolveTarget(t.Context(), caller, d.DialReaches(caller), Target{Service: "pg", E2EE: true}, TargetRules{})
+	if !errors.As(err, &r) || r.Reason != relayv1.ErrorReason_ERROR_REASON_INVALID_ARGUMENT || !strings.HasPrefix(r.Msg, "invalid agent ID") {
+		t.Fatalf("an open naming no agent: %v, want INVALID_ARGUMENT invalid agent ID", err)
+	}
+}
