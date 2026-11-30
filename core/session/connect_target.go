@@ -32,8 +32,16 @@ type TargetRules struct {
 // then the operator's E2EE policy. It refuses with a *Refusal.
 // A service by name (<service>@<group>) resolves to the instance
 // ResolveService picks, minus t.Exclude.
+// An open by name (<where>/<service>) resolves to the agent ResolveName
+// picks.
 func (d *Dispatcher) ResolveTarget(ctx context.Context, caller identity.Principal, reaches func(string) (bool, error), t Target, rules TargetRules) (string, string, error) {
-	agent, refusal := d.ResolveAgent(caller, t.Agent)
+	var agent string
+	var refusal *Refusal
+	if t.Name != "" {
+		agent, t.Service, refusal = d.ResolveName(ctx, caller, reaches, t)
+	} else {
+		agent, refusal = d.ResolveAgent(caller, t.Agent)
+	}
 	if a, _ := ParseAgentAddress(t.Agent); a.Group != "" {
 		if refusal = checkServiceTarget(a, t.Service); refusal == nil {
 			if t.Service == agentservices.DatagramTarget(a.Service) {
