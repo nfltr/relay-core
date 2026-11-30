@@ -1,0 +1,3 @@
+Compatible changes:
+- ./core/session.(*Dispatcher).ResolveName: added
+- ./core/session.Target.Name: added
