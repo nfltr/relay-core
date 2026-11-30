@@ -10,6 +10,17 @@ changes listed (from the first tag on).
 
 ## [Unreleased] (v0.19.0: the API changes since v0.18.0)
 
+### Added: an open by name, resolved at the open (lane CATOPEN4)
+
+`session.Target.Name` (pb.TCPData `name`, `<where>/<service>` as typed)
+and `Dispatcher.ResolveName`: the relay resolves where to a machine of the
+caller's account (its one agent serving the service) or an organisation
+group publishing it, as the nfltr client's name lookup did before its
+open; the client no longer asks the relay twice before it opens (nfltr
+docs/decisions/cat-parity-2026-11-30.md "Lane CATOPEN4"). The stripped
+nfltr-relay-core is 21,725,344 bytes with it (linux/amd64, +20,480):
+`CORE_SIZE_BUDGET_BYTES` 21,710,000 -> 21,730,000.
+
 ### Added: a relay restart without a cut, the core's part (lane HANDOVER)
 
 `compose.Listen` serves a port on the listening socket a systemd socket
