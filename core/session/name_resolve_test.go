@@ -135,7 +135,7 @@ func TestResolveNameAfresh(t *testing.T) {
 	}
 }
 
-// TestOldRelayRefusesAnOpenByName: what a relay before pb.TCPData.name
+// TestOldRelayRefusesAnOpenByName: what a relay before pb.TCPData.Name
 // sees of an open by name, an open naming no agent, it refuses
 // INVALID_ARGUMENT "invalid agent ID": the answer the client names as a
 // relay too old (relay client/nfnet nameUnresolved).
