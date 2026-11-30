@@ -51,6 +51,9 @@ type Target struct {
 	// the instances not to pick (pb.TCPData.exclude): agent refs or
 	// machine names.
 	Exclude []string
+	// Name, on an open by name (pb.TCPData.name), is its target as typed,
+	// "<where>/<service>", with Agent empty: ResolveName resolves it.
+	Name string
 	// NF1, non-zero, is a capability address's rendezvous id
 	// (pb.TCPData.nf1_rid): the open names no Agent or Service and is
 	// routed to the one live agent whose declaration carries it (nf1.go).
@@ -143,8 +146,8 @@ type Opened struct {
 // retrying a dial as DialPolicy says. It answers with a *Refusal or a
 // *DialError (ErrRefused, ErrOffline, ErrUnknownService, ErrDraining,
 // ErrReplicaUnreachable).
-// A service by name (<service>@<group>) is opened on one instance, another
-// picked while one fails before its answer.
+// A service by name (<service>@<group>, or an open by name) is opened on
+// one instance, another picked while one fails before its answer.
 func (c *Core) Open(ctx context.Context, caller identity.Principal, t Target) (Opened, error) {
 	if c.TCPDispatcher == nil || c.Reach == nil {
 		return Opened{}, &Refusal{Reason: relayv1.ErrorReason_ERROR_REASON_FEATURE_UNSUPPORTED, Msg: "TCP tunneling is not enabled (set tcp.enabled=true)", AgentID: t.Agent}
@@ -152,7 +155,7 @@ func (c *Core) Open(ctx context.Context, caller identity.Principal, t Target) (O
 	if t.NF1 != ([agentservices.RIDSize]byte{}) {
 		return c.openNF1(ctx, t)
 	}
-	if a, _ := ParseAgentAddress(t.Agent); a.Group != "" {
+	if a, _ := ParseAgentAddress(t.Agent); a.Group != "" || t.Name != "" {
 		return c.openService(ctx, caller, t)
 	}
 	return c.openOnce(ctx, caller, t)
