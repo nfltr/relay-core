@@ -247,10 +247,10 @@ func TestResumeTokenRefusesAnotherAgent(t *testing.T) {
 	p.agent, p.token = "a", "t"
 	d.bound["t"] = p
 	d.Link.Conns["t"] = map[io.Closer]linkConn{io.NopCloser(nil): {}}
-	if got := d.resumeToken("b", "t"); got == "t" {
+	if got := d.resumeToken("b", "t", 0); got == "t" {
 		t.Fatal("another agent resumed the agent's link")
 	}
-	if got := d.resumeToken("a", "t"); got != "t" {
+	if got := d.resumeToken("a", "t", 0); got != "t" {
 		t.Fatalf("the agent's own new primary got token %q, want the resumed one", got)
 	}
 }

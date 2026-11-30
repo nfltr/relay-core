@@ -447,7 +447,7 @@ func (d *TCPDispatcher) RegisterStream(agentID string, stream pb.Dispatcher_Conn
 	as.agent = agentID
 	as.session = s
 	resume := firstIncoming(stream.Context(), agentLinkResumeHeader)
-	as.token = d.resumeToken(agentID, resume)
+	as.token = d.resumeToken(agentID, resume, goneFor(stream.Context()))
 	as.link.counted = resume != "" && as.token == resume // its connection was counted bound
 	as.shares = sharesEnforcedBy(stream.Context())
 	as.nf1 = declaredNF1(stream.Context(), d.nf1Hosts)

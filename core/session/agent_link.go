@@ -92,6 +92,7 @@ type linkGrace struct {
 // linkConn is a bound agent-link connection.
 type linkConn struct {
 	Transport string
+	at        time.Time // when it bound (resumeToken's agentLinkGoneHeader)
 }
 
 // agentLink is the TCPDispatcher's side of the agent link.
@@ -350,7 +351,7 @@ func (l *agentLink) bind(token string, c io.Closer, transport string) (string, e
 			}
 		}
 	}
-	m[c] = linkConn{Transport: transport}
+	m[c] = linkConn{Transport: transport, at: time.Now()}
 	if traceOn && len(m) == 1 {
 		traceHConn(token, true)
 	}
@@ -428,6 +429,14 @@ func (l *agentLink) unbind(token string, c io.Closer) {
 // primary's bind token.
 const agentLinkResumeHeader = "x-nfltr-agent-link-resume"
 
+// agentLinkGoneHeader is relay client's linkGoneHeader: beside
+// agentLinkResumeHeader, how many milliseconds ago the agent closed its
+// TCP connections to the relay because its host lost the address they
+// left from (relay client watchNet). No close of theirs reached the
+// relay; the resumed token's TCP connections bound before then are those
+// (resumeToken retires them).
+const agentLinkGoneHeader = "x-nfltr-agent-link-gone"
+
 // resumeToken is a new primary stream's bind token: the token of the
 // agent's primary it names (agentLinkResumeHeader) when that primary is
 // agentID's, here, and its agent link has a connection, which the new
@@ -438,10 +447,27 @@ const agentLinkResumeHeader = "x-nfltr-agent-link-resume"
 // first, G7); a new token otherwise. The token is a secret only that
 // primary's agent holds. Under d.Mu and the link's Mu (that order, as
 // unregister), so a primary's end is seen whole: bound, or graced.
-func (d *TCPDispatcher) resumeToken(agentID, token string) string {
+//
+// gone > 0 (agentLinkGoneHeader): the agent closed its TCP connections to
+// the relay that long ago, its host having lost their address, and no
+// close reached the relay. A resume closes the token's TCP connections
+// bound before then, so their sessions end now instead of at the link's
+// liveness bound, which would also end the new primary (spec/Handoff.tla
+// Register's drop, DeadRetired). One bound since is the link's redial
+// from the new address: its dial began after the close, so it reached
+// the relay later than the header's estimate (now - gone, the close plus
+// the header's one-way delay), and it stays (ResumeKeepsLive); QUIC ones
+// migrate and stay.
+func (d *TCPDispatcher) resumeToken(agentID, token string, gone time.Duration) string {
 	if token == "" || d.Link == nil {
 		return newBindToken()
 	}
+	var retired []io.Closer
+	defer func() { // after the locks: a close unbinds under the link's Mu
+		for _, c := range retired {
+			_ = c.Close()
+		}
+	}()
 	d.Mu.RLock()
 	defer d.Mu.RUnlock()
 	l := d.Link
@@ -451,6 +477,7 @@ func (d *TCPDispatcher) resumeToken(agentID, token string) string {
 	if p == nil {
 		if g := l.grace[token]; g != nil && g.agent == agentID && len(l.Conns[token]) > 0 {
 			l.endGraceLocked(token)
+			retired = l.retireGoneLocked(token, gone)
 			return token
 		}
 		return newBindToken()
@@ -459,7 +486,39 @@ func (d *TCPDispatcher) resumeToken(agentID, token string) string {
 		return newBindToken()
 	}
 	p.link.resumed = true
+	retired = l.retireGoneLocked(token, gone)
 	return token
+}
+
+// retireGoneLocked takes token's TCP connections bound more than gone ago
+// off the link and returns them to close (resumeToken); none for gone <= 0.
+// Under the link's Mu.
+func (l *agentLink) retireGoneLocked(token string, gone time.Duration) []io.Closer {
+	m := l.Conns[token]
+	if gone <= 0 || m == nil {
+		return nil
+	}
+	before := time.Now().Add(-gone)
+	var out []io.Closer
+	for c, lc := range m {
+		if lc.Transport == dataplane.AgentLinkTCP && lc.at.Before(before) {
+			delete(m, c)
+			out = append(out, c)
+		}
+	}
+	for range out {
+		metrics.RecordAgentLinkConnection(dataplane.AgentLinkTCP, "gone")
+	}
+	if len(out) > 0 {
+		l.d.logger.Info("agent link: closing the TCP connections the agent's next primary says are gone", "closed", len(out))
+	}
+	if len(m) == 0 {
+		delete(l.Conns, token)
+		if traceOn && len(out) > 0 {
+			traceHConn(token, false)
+		}
+	}
+	return out
 }
 
 // silent ends the primary stream of token, whose link/TCP agent-link

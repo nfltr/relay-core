@@ -5,7 +5,9 @@ package session
 
 import (
 	"context"
+	"strconv"
 	"strings"
+	"time"
 
 	"google.golang.org/grpc/metadata"
 )
@@ -38,4 +40,14 @@ func FirstMD(md metadata.MD, key string) string {
 		return vals[0]
 	}
 	return ""
+}
+
+// goneFor is agentLinkGoneHeader's duration, 0 when absent or not a
+// positive count of milliseconds.
+func goneFor(ctx context.Context) time.Duration {
+	ms, err := strconv.ParseInt(firstIncoming(ctx, agentLinkGoneHeader), 10, 64)
+	if err != nil || ms <= 0 || ms > int64(time.Hour/time.Millisecond) {
+		return 0
+	}
+	return time.Duration(ms) * time.Millisecond
 }
