@@ -193,6 +193,7 @@ CONSTANTS
     Sess <- TraceSess
     MaxGen <- TraceMaxGen
     Mutant = "none"
+    NetMoves = 0
 INIT TraceInit
 NEXT TraceNext
 INVARIANTS
@@ -216,6 +217,7 @@ CONSTANTS
     Sess <- TraceSess
     MaxGen <- TraceMaxGen
     Mutant = "${AMUTANT:-none}"
+    NetMoves = 0
 INIT TraceInit
 NEXT TraceNext
 INVARIANTS
@@ -522,6 +524,7 @@ check)
 	run AgentLinkDone.cfg MCAgentLink.tla
 	run AgentLinkDoneLive.cfg MCAgentLink.tla
 	run Handoff.cfg Handoff.tla
+	run HandoffNat.cfg Handoff.tla
 	run Move.cfg Move.tla
 	run Presence.cfg Presence.tla
 	run Directory.cfg Directory.tla
@@ -542,6 +545,7 @@ check)
 nightly)
 	run AgentLink.cfg MCAgentLink.tla
 	run AgentLinkLarge.cfg MCAgentLink.tla
+	run HandoffNatLarge.cfg Handoff.tla
 	run PresenceLarge.cfg Presence.tla
 	run NF1AnonLarge.cfg NF1Anon.tla
 	run NF1CapLarge.cfg NF1Cap.tla
@@ -652,6 +656,13 @@ mutants)
 	for b in close-at-end carries-no-grace; do
 		expect Handoff.cfg Handoff.tla "$b" -e "$m$b\"/"
 	done
+	# NATREBIND2: a resume after the agent's address went retires the dead
+	# TCP connections (keep-dead: the code before), and only those (drop-all).
+	for b in keep-dead drop-all; do
+		expect HandoffNat.cfg Handoff.tla "$b" -e "$m$b\"/"
+	done
+	expect HandoffNat.cfg Handoff.tla witness:dead-open -e 's/^    DeadRetired$/    WitnessDeadOpen/'
+	expect HandoffNat.cfg Handoff.tla witness:drop-kept-live -e 's/^    ResumeKeepsLive$/    WitnessDropKeptLive/'
 	expect Handoff.cfg Handoff.tla witness:grace-resumed -e 's/^    ResumeNotCut$/    WitnessGraceResumed/'
 	expect Handoff.cfg Handoff.tla witness:link-open -e 's/^    PlacedOnLive$/    WitnessLinkOpen/'
 	expect Handoff.cfg Handoff.tla witness:fallback -e 's/^    PlacedOnLive$/    WitnessFallback/'

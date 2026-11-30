@@ -317,13 +317,14 @@ sessions (`carriesSessions`, which a rebalance asks before moving it).
 | `AgentEnd(g)`, `Park` | the agent's primary's context ends: `lazyLink.end` takes the up link off it, then parks it (`linkPark.park`); `runTCPTunnel` returns, and the agent's next primary connects (`Register`), only after both (the bug before: `end` ran in `context.AfterFunc`'s goroutine, finding 43) |
 | `PrimEnd(g)` | `unregister` -> `primaryEnded` under `d.Mu` (an unresumed primary's live connections kept in their resume grace, `agentLink.grace`, G7), `CloseAll` |
 | `GraceEnd(t)` | `agentLinkResumeGrace` passed with no primary resuming the token: `agentLink.graceEnd` closes its connections; a resume (`resumeToken`) or the connections' end (`unbind`) ends the grace first (`endGraceLocked`) |
-| `LinkDrop(t)`, `DropAs` | a link connection closes (park TTL, agent stop, network); the agent's up link redials it (its peerlink Node, `linkBackoff`: finding 30) |
+| `NetChange`, `DeadSilent(t)` | the agent's host loses the address its TCP connections to the relay left from: relay client `watchNet` closes them (`CloseRelayConnsNotOn`), no close reaches the relay (`dead`); later the dead connection's liveness (`agentLinkObserver.ConnDown` -> `silent`, which ends whichever primary the token is bound to then). `Register`'s drop: `resumeToken` -> `retireGoneLocked` on `x-nfltr-agent-link-gone` (lane NATREBIND2) |
+| `LinkDrop(t)`, `DropAs`, `DropAll` | a link connection closes (park TTL, agent stop, network); the agent's up link redials it (its peerlink Node, `linkBackoff`: finding 30) |
 | `Silent(t, tr)` | a link connection dead past its liveness: link/TCP `agentLinkObserver.ConnDown` -> `agentLink.silent` (ends the primary bound to the token); QUIC's idle timeout (`quicPeer`): `unbind` only |
 | `PathDown` | the agent's TCP path dies (the frame streams' heartbeats, `WatchAgentSession`, take over once no link vouches) |
 | `Arrive(s)`, `Place(s)`, `Wake(s)`, `OnLinkOr`, `Attach` | `handleLocalConn` -> `agentLink.open` (link, or wait `agentLinkDialWait` for a requested dial; `node.Open` failing falls back: `OnLinkOr`), else `attach` (`addSession`; an ending primary's: the newest one's, or refused) |
 | `End(s)` | a session's apps end it |
 
-### Invariants and properties (`Handoff.cfg`, `make spec`, 82k states)
+### Invariants and properties (`Handoff.cfg`, `HandoffNat.cfg`, `make spec`, 89k and 49k states)
 
 - `PlacedOnLive`: a session is placed on frame streams only of a primary
   not ended (`attach`'s `addSession` refuses an ending stream:
@@ -345,6 +346,17 @@ sessions (`carriesSessions`, which a rebalance asks before moving it).
 - `LinkOpensAnswered`: an open the relay placed on the link is answered
   by the agent, also on a link in the agent's park between two primaries;
   only an open with no stream for it is refused (finding 42).
+- `DeadRetired` (`HandoffNat.cfg`, lane NATREBIND2): after the agent's
+  host lost the address its TCP connections left from (`NetChange`: the
+  agent closed them, no close reached the relay, `dead`), no primary of
+  the new path holds a token whose dead connections the relay still
+  holds: the resume that names them (`x-nfltr-agent-link-gone`) closes
+  them, so a session on one ends at once, not at the link's liveness
+  bound (15 s), and that bound never ends the new primary
+  (`SilenceOnDeadPath`, which now allows a silence on a primary whose
+  path died, `pdead`).
+- `ResumeKeepsLive`: that resume cuts no session on a live connection:
+  one the link redialled from the new address goes on.
 
 A session's end is one of `done` (its apps), `lost` (its primary ended
 under it), `cut` (its link connection closed) or `refused` (no stream);
@@ -360,7 +372,12 @@ Mutants (`make spec-mutants`): `attach-ended` (`PlacedOnLive`),
 code before), `quic-silent-ends` (`SilenceOnDeadPath`, finding 17: the
 code before), `park-primary-ctx` (`LinkOpensAnswered`, finding 42: the
 agent's code before), `end-async` (`ParkOffered`, finding 43: the
-agent's code before). Witnesses, each violated: `WitnessLinkOpen`,
+agent's code before), `keep-dead` (`DeadRetired`, and without it
+`SilenceOnDeadPath`: the code before lane NATREBIND2), `drop-all`
+(`ResumeKeepsLive`), both on `HandoffNat.cfg`. Witnesses: `WitnessDeadOpen`
+(`DeadRetired`: a session opens on a dead connection),
+`WitnessDropKeptLive` (`ResumeKeepsLive`: a resume drops dead connections
+beside a live session); and, each violated: `WitnessLinkOpen`,
 `WitnessFallback` (`PlacedOnLive`), `WitnessResumed` (`NoOrphanLink`),
 `WitnessCarryOld` (`CarriesExact`: a link session outlives the primary it
 opened through), `WitnessSilent` (`SilenceOnDeadPath`), `WitnessParkedOpen`
@@ -385,6 +402,8 @@ model (tokens are secrets; defence in depth); its guard is
 | link/TCP and the frame streams share the agent's TCP path; link/QUIC rides UDP, a path that fails apart (UDP blocked, shorter NAT UDP timeouts) | RFC 9000 §10.1 (QUIC idle timeout), RFC 4787 REQ-5 (UDP mapping timeout) |
 | A dead peer is detected by link's ping liveness on link/TCP, QUIC's idle timeout on QUIC, heartbeats on the frame streams | link `Liveness`; quic-go `MaxIdleTimeout`; `HeartbeatRecvThreshold` |
 | `node.Open` can fail (GOAWAY drain, close, `agentLinkDialWait`); the caller then attaches | peerlink `Node.Open`; `agentLink.open` |
+| A TCP connection whose local address the host lost carries nothing more and no FIN or RST reaches the peer; only the peer's liveness (or keepalive) ends it | measured: nfltr `make test-network-faults` nat-rebind, every long-lived agent back only at the link's 15 s liveness bound (nfltr docs/decisions/network-faults-harness-2026-10-26.md, lane NATREBIND); Linux keeps the socket, its writes queue |
+| A connection the agent dials after closing its old ones binds at the relay later than the close plus the gone header's one-way delay (the time cut-off `resumeToken` takes from `x-nfltr-agent-link-gone`) | a TCP dial and the link's handshake take at least one round trip (RFC 9293 §3.5) |
 | An agent whose primary ended registers its next one on a working connection (`Register` is not forced: the model refuses opens offline meanwhile, as designed) | relay `client/agent` `runWithReconnect` (each cycle's TCP tunnel on that cycle's connection: `TestAgentTCPTunnelFollowsReconnect`, finding 42) |
 
 ### Code map (drift check)
@@ -395,7 +414,7 @@ of this repository (a path with `/`); another repository's is named
 
 | what the spec models | file |
 |---|---|
-| `resumeToken`, `verify`, `bind`, `unbind`, `silent`, `quicPeer`, `agentLinkObserver`, `open` (the link-session count), `primaryEnded`, `graceEnd`, `carriesGraced`, `dialNow` | `core/session/agent_link.go` |
+| `resumeToken` (`retireGoneLocked`, `goneFor`: Register's drop), `verify`, `bind`, `unbind`, `silent`, `quicPeer`, `agentLinkObserver`, `open` (the link-session count), `primaryEnded`, `graceEnd`, `carriesGraced`, `dialNow` | `core/session/agent_link.go` |
 | `RegisterStream`, `unregister`, `leaveRotationLocked`, `carriesSessions`, `carries`, `yield`, `sendLoop`'s silent and supersede cases | `core/session/dispatcher_tcp_streams.go` |
 | `handleLocalConn`, `onwardLocal`, `attach` | `core/session/dispatcher_tcp.go` |
 | the Handoff trace recorder (`TraceHandoff.tla`) | `core/session/trace_handoff_on.go`, `trace_off.go` |
@@ -2011,7 +2030,9 @@ accepted, 4-6 s each.
 | `AgentLinkDone.cfg` (CI) | invariants with `DoneTruth`, 1 session, window 1, 1 byte each way, the stream may fail, aborts, `EndDone` (2026-11-21, lane ENDGRPC; lane VISITOREND's visitor kernel: 4,362,435 (923,051), 52 s against 35 s before, 2 workers, load 13) | 2,794,813 (614,409) | | 2 min 30 s (`taskpolicy -b`, load) |
 | `AgentLinkDoneLive.cfg` (CI) | `Isolation`, `DoneComes`, 1 session, window 1, crossing half closes (with the visitor kernel, lane VISITOREND) | 133,373 (41,912) | | 13 s |
 | `AgentLinkWrite.cfg` (CI) | `WriteReturns`, 1 in-process session, relay window 1, outbox 1 frame, the agent may stop reading | 557,944 (141,165) | 36 | 51 s |
-| `Handoff.cfg` (CI) | invariants, 2 sessions, 2 primaries, the link's own redial (finding 30) | 341,113 (81,647) | | 2-4 s |
+| `Handoff.cfg` (CI) | invariants, 2 sessions, 2 primaries, the link's own redial (finding 30) | 473,487 (88,865) | | 16 s (2026-11-30, load; 341,113 states before `dead`) |
+| `HandoffNat.cfg` (CI) | as `Handoff.cfg` with the host's address lost once (`NetChange`), 1 session | 225,092 (48,521) | | 13 s |
+| `HandoffNatLarge.cfg` (`make spec-nightly`) | as `HandoffNat.cfg` with 2 sessions | 4,438,601 (830,345) | 28 | 63 s |
 | `Move.cfg` (CI) | invariants, 2 requests, 1 TCP session, drain, B failing (findings 31, 32, MV-5), B's arrival (finding 45), onward forwards (finding 46) | 271,505 (51,545) | 25 | 6 s at load 25 (2026-11-06; 135,307 states before finding 45) |
 | `Presence.cfg` (CI) | `NoSilentStale`, `OwnUpdate`, 2 replicas, 1 watcher, 2 sessions, 1 update in flight, 1 resubscription, 1 failed write | 953,324 (159,269) | | 8 s (2026-11-04, `InFlight`; 607,118 states before) |
 | `Directory.cfg` (CI) | `SupersededByNewer`, `NoResurrect`, `DeleteOwn`, `NoPingPong`, `IndexComplete`, 2 pods, 2 record keys, 3 claims, a store loss, claims without a Seq | 724,236 (183,262) | 13 | 4 s (2026-11-14; 186,958 states before `ClaimNoSeq`) |

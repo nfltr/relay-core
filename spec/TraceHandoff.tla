@@ -35,7 +35,7 @@ TSilent == Logged("Silent") /\ Silent(E.t, E.via) /\ bound[E.t] # NoTok /\ sil'[
 TSilentAfterDrop ==
     /\ Logged("Silent") /\ E.via = "tcp" /\ ~conn[E.t] /\ ~tcpUp /\ bound[E.t] # NoTok
     /\ sil' = [sil EXCEPT ![bound[E.t]] = TRUE]
-    /\ UNCHANGED <<prim, aend, tok, resumed, bound, conn, dial, lz, pk, pkg, pend, asked, hdr, tcpUp, sst, via, on, by, grace, endcut>>
+    /\ UNCHANGED <<prim, aend, tok, resumed, bound, conn, dial, lz, pk, pkg, pend, asked, hdr, tcpUp, sst, via, on, by, grace, endcut, nvars>>
 \* The resume grace of token E.t ended unresumed: its connections close.
 TGraceEnd == Logged("GraceEnd") /\ GraceEnd(E.t)
 \* carriesSessions answered (a rebalance's check): what the model counts.
