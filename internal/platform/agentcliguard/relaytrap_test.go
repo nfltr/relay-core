@@ -4,11 +4,31 @@
 package agentcliguard
 
 import (
+	"bytes"
 	"net"
 	"os"
 	"strings"
+	"sync"
 	"testing"
 )
+
+// lockedBuffer: the trap writes from its accept goroutine.
+type lockedBuffer struct {
+	mu sync.Mutex
+	b  bytes.Buffer
+}
+
+func (l *lockedBuffer) Write(p []byte) (int, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.b.Write(p)
+}
+
+func (l *lockedBuffer) String() string {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.b.String()
+}
 
 // isolateRelay replaces whatever relay, key and saved config the host or a
 // node agent set, counts every dial of its trap and restores the
@@ -19,7 +39,8 @@ func TestIsolateRelayTrapsDialsAndRestoresEnv(t *testing.T) {
 	t.Setenv("NFLTR_API_KEY", "host-key")
 	t.Setenv("NFLTR_PROXY_URL", "https://relay.example.invalid")
 	home := os.Getenv("HOME")
-	dials := isolateRelay()
+	var out lockedBuffer
+	dials := isolateRelay(&out)
 	addr := os.Getenv(TrapEnv)
 	if os.Getenv("NFLTR_PROXY_URL") != "" {
 		t.Fatal("NFLTR_PROXY_URL not cleared")
@@ -38,6 +59,10 @@ func TestIsolateRelayTrapsDialsAndRestoresEnv(t *testing.T) {
 	_ = c.Close()
 	if n := dials(); n != 1 {
 		t.Fatalf("dials = %d, want 1", n)
+	}
+	// The report names the dialler: this test, blocked in its read.
+	if !strings.Contains(out.String(), "TestIsolateRelayTrapsDialsAndRestoresEnv") {
+		t.Fatalf("the trap's report does not name the dialling test:\n%s", out.String())
 	}
 	if os.Getenv("NFLTR_SERVER") != "relay.example.invalid:443" || os.Getenv("NFLTR_API_KEY") != "host-key" || os.Getenv("HOME") != home {
 		t.Fatal("environment not restored")

@@ -9,9 +9,11 @@
 // agent-CLI stubs. Imported only from _test.go files.
 package agentcliguard
 
+import "os"
+
 // Run is a complete TestMain body: os.Exit(agentcliguard.Run(m)).
 func Run(m interface{ Run() int }) int {
-	dials := isolateRelay()
+	dials := isolateRelay(os.Stderr)
 	code := m.Run()
 	if dials() > 0 && code == 0 {
 		code = 1

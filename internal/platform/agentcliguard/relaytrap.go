@@ -4,10 +4,13 @@
 package agentcliguard
 
 import (
+	"crypto/rand"
 	"fmt"
+	"io"
 	"net"
 	"os"
 	"path/filepath"
+	"runtime"
 	"sync/atomic"
 )
 
@@ -40,12 +43,13 @@ const TrapEnv = "NFLTR_RELAY_GUARD_TRAP"
 // temp directory. A test that talks to a relay starts one itself and sets
 // its own address. dials reports how many connections reached the listener
 // (each is a test that tried to reach a relay from the ambient environment),
-// restores the environment and removes the directory.
-func isolateRelay() (dials func() int) {
+// restores the environment and removes the directory. The trap reports
+// to out (os.Stderr; a test's buffer).
+func isolateRelay(out io.Writer) (dials func() int) {
 	if os.Getenv(TrapEnv) != "" {
 		return func() int { return 0 }
 	}
-	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	ln, err := listenTrap()
 	if err != nil {
 		panic(fmt.Sprintf("agentcliguard: relay trap: %v", err))
 	}
@@ -60,10 +64,17 @@ func isolateRelay() (dials func() int) {
 			if err != nil {
 				return
 			}
-			n.Add(1)
-			_ = c.Close()
 			// At dial time, so `go test -v` shows it under the test that dialed.
-			fmt.Fprintf(os.Stderr, "agentcliguard: relay trap %s dialed\n", ln.Addr())
+			fmt.Fprintf(out, "agentcliguard: relay trap %s dialed\n", ln.Addr())
+			if n.Add(1) == 1 {
+				// The first dial names its dialler: every goroutine's stack
+				// while the connection is still open, so the dialler is
+				// still inside the dial or its first read.
+				buf := make([]byte, 1<<22)
+				buf = buf[:runtime.Stack(buf, true)]
+				fmt.Fprintf(out, "agentcliguard: goroutines at the first dial of the relay trap:\n%s\n", buf)
+			}
+			_ = c.Close()
 		}
 	}()
 	addr := ln.Addr().String()
@@ -107,8 +118,25 @@ func isolateRelay() (dials func() int) {
 		}
 		got := int(n.Load())
 		if got > 0 {
-			fmt.Fprintf(os.Stderr, "agentcliguard: %d connection(s) to the relay trap %s: a unit test must stay off the network; start a test relay and set its address\n", got, addr)
+			fmt.Fprintf(out, "agentcliguard: %d connection(s) to the relay trap %s: a unit test must stay off the network; start a test relay and set its address\n", got, addr)
 		}
 		return got
 	}
+}
+
+// listenTrap listens where only this binary's resolved relay address
+// leads: on Linux a random 127/8 address, so no other process's connection
+// to a 127.0.0.1 port the kernel reused reaches it
+// (TestTrapCountsOnlyItsOwnAddress); elsewhere 127.0.0.1, the only loopback
+// address configured by default.
+func listenTrap() (net.Listener, error) {
+	if runtime.GOOS == "linux" {
+		var b [3]byte
+		_, _ = rand.Read(b[:])
+		ip := net.IPv4(127, b[0]|1, b[1], b[2]%254+1) // never 127.0.0.1
+		if ln, err := net.Listen("tcp", net.JoinHostPort(ip.String(), "0")); err == nil {
+			return ln, nil
+		}
+	}
+	return net.Listen("tcp", "127.0.0.1:0")
 }
