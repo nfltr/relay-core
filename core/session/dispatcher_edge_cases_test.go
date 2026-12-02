@@ -66,12 +66,19 @@ func TestDispatcher_watchAgentSession_Heartbeat_HeartbeatResetsTickerWithoutInve
 
 	heartbeats <- &pb.TunnelFrame{} // trigger heartbeat handler
 
-	ctx, stop := context.WithTimeout(context.Background(), 20*time.Millisecond)
+	// Ends after the heartbeats were handled, not at a fixed time: a 20 ms
+	// deadline on a loaded machine (load 35 on 8 CPUs, round r99) ended the
+	// watch before its session start.
+	ctx, stop := context.WithCancel(context.Background())
 	defer stop()
 	d.Config.HeartbeatEnabled = true
-	err := d.WatchAgentSession(ctx, stream.AgentID(), stream, inv, nil)
-	if !errors.Is(err, context.DeadlineExceeded) {
-		t.Fatalf("watchAgentSession() error = %v, want context deadline exceeded", err)
+	done := make(chan error, 1)
+	go func() { done <- d.WatchAgentSession(ctx, stream.AgentID(), stream, inv, nil) }()
+	heartbeats <- &pb.TunnelFrame{} // taken once the first heartbeat was
+	heartbeats <- &pb.TunnelFrame{} // taken once the second was: the first is handled
+	stop()
+	if err := <-done; !errors.Is(err, context.Canceled) {
+		t.Fatalf("watchAgentSession() error = %v, want context canceled", err)
 	}
 	if mc.SetCalls != 1 { // the session-start refresh only
 		t.Fatalf("a heartbeat refreshed inventory directly; Set calls = %d, want 1 (the session start)", mc.SetCalls)
