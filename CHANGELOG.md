@@ -23,7 +23,10 @@ dial not admitted gets `session.AcrossRefusedMsg`
 ends the sessions a revoke no longer grants
 (`TestRecheckAcrossCutsARevokedSession`). A session a replica forwards
 carries the organisation (`TCPEndpoint.Org`), and the serving replica's
-re-check is `ReachAcross` (`TestServingReplicaRechecksAcross`). Without a `CrossPolicy` (this
+re-check is `ReachAcross` (`TestServingReplicaRechecksAcross`). The
+stripped nfltr-relay-core is 21,758,112 bytes with it (linux/amd64,
+21,737,632 at the entry below; no new import: `core/session/across.go` and the
+open's field): `CORE_SIZE_BUDGET_BYTES` 21,750,000 -> 21,770,000. Without a `CrossPolicy` (this
 module's own composition) every other account is refused, as before. No
 exported API removed or changed.
 
