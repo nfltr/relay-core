@@ -11,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/nfltr/link"
 	"github.com/nfltr/link/peerlink"
 	"github.com/nfltr/relay-core/core/identity"
 	"github.com/nfltr/relay-core/platform/metrics"
@@ -234,5 +235,31 @@ func TestOpenPayerMeter(t *testing.T) {
 	})
 	if len(got) != 1 || got[acrossVendor] != 30 {
 		t.Fatalf("usage %v, want 30 bytes under %s only", got, acrossVendor)
+	}
+}
+
+// TestServingReplicaRechecksAcross (Reach.tla XAdmit at the replica that
+// serves the session): a session another replica forwarded for a caller of
+// another account is re-checked with the organisation its open named, by
+// this replica's own CrossPolicy; without the organisation it is the
+// missing agent's answer, as before.
+func TestServingReplicaRechecksAcross(t *testing.T) {
+	d, x := newAcross(t)
+	td := d.TCPDispatcher
+	td.reach, td.reachAcross = d.Reach, d.ReachAcross // WireTCP's
+	vendor := machinePrincipal("v1", acrossVendor)
+	ep := TCPEndpoint{AgentID: testRef("db", "pp1"), TargetAddr: "pg", Caller: vendor, Org: acrossOrg}
+	if err := td.recheck(ep); err != nil {
+		t.Fatalf("the granted vendor's forwarded session: %v", err)
+	}
+	bare := ep
+	bare.Org = ""
+	if err := td.recheck(bare); err == nil {
+		t.Fatal("a forwarded session of another account that names no organisation was served")
+	}
+	x.grant(testMachine("db"), false)
+	err := td.recheck(ep)
+	if a, ok := errors.AsType[*link.Abort](err); !ok || a.Msg != AcrossRefusedMsg {
+		t.Fatalf("after the revoke: %v, want the one refusal", err)
 	}
 }

@@ -179,7 +179,7 @@ func (c *Core) openOnce(ctx context.Context, caller identity.Principal, t Target
 	agentID, addr, err := c.reachHeld(route, caller, t)
 	if err == nil {
 		retries, interval := c.DialPolicy()
-		ep := TCPEndpoint{AgentID: agentID, TargetAddr: addr, E2EE: t.E2EE, Answer: t.Answer, Caller: caller}
+		ep := TCPEndpoint{AgentID: agentID, TargetAddr: addr, E2EE: t.E2EE, Answer: t.Answer, Caller: caller, Org: t.Org}
 		var s peerlink.Session
 		var release func()
 		if s, release, err = c.TCPDispatcher.OnwardWithRetry(route, ep, retries, interval); err == nil {
