@@ -74,6 +74,9 @@ type Core struct {
 	// policy for Open.
 	Reach      Reach
 	DialPolicy DialPolicy
+
+	// acrossHeld is the open sessions into other accounts (across.go).
+	acrossHeld acrossHeld
 }
 
 // NF1Anon is the replica's registry of nf1 addresses served with no

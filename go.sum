@@ -172,8 +172,8 @@ github.com/nfltr/quic-go v0.63.1-nfltr.11 h1:ODa52zros4c+8jP1Dvo55lii78lspVV2XUa
 github.com/nfltr/quic-go v0.63.1-nfltr.11/go.mod h1:aCcZDnvYqlhb79qzzyvg5+pkAVu3JCsGDEKOoYKqnTk=
 github.com/nfltr/relay/client v0.32.0 h1:QEuG8J6VP/1Kc3HmTQd9CAuA1znxjke/nSQm5R1Ra0c=
 github.com/nfltr/relay/client v0.32.0/go.mod h1:j/xqcj/aUzM8GPk0rGWcUU1cokOhzK+VWsrVLDBWM4M=
-github.com/nfltr/relay/proto v0.23.4 h1:Xe59lMmYac71SPZH2nDGE3bojvjH6YWR6iUbAAo5v+M=
-github.com/nfltr/relay/proto v0.23.4/go.mod h1:zk2DVrZ6TM7GSWVbHdTkejwajLU5+6vUjQhqNBgd8+Q=
+github.com/nfltr/relay/proto v0.23.5-0.20261203164017-6939882c8f84 h1:1ouBi2JeGqSVTl5uJDvnZPH3oKutrn9Pux/moqsHhYE=
+github.com/nfltr/relay/proto v0.23.5-0.20261203164017-6939882c8f84/go.mod h1:zk2DVrZ6TM7GSWVbHdTkejwajLU5+6vUjQhqNBgd8+Q=
 github.com/opentracing/opentracing-go v1.1.0/go.mod h1:UkNAQd3GIcIGf0SeVgPpRdFStlNbqXla1AfSYxPUl2o=
 github.com/pelletier/go-toml/v2 v2.2.4 h1:mye9XuhQ6gvn5h28+VilKrrPoQVanw5PMw/TB0t5Ec4=
 github.com/pelletier/go-toml/v2 v2.2.4/go.mod h1:2gIqNv+qfxSVS7cM2xJQKtLSTLUE9V8t9Stt+h56mCY=

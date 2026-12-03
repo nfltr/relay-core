@@ -10,6 +10,21 @@ changes listed (from the first tag on).
 
 ## [Unreleased] (v0.19.0: the API changes since v0.18.0)
 
+### Added: a dial into another account, by an organisation's grant (lane XORGRELAY)
+
+`session.Target.Org` (pb.TCPData `org`) names an organisation of another
+account; `Dispatcher.Cross` (`session.CrossPolicy`: `ResolveAcross`,
+`AllowedAcross`) resolves the machine name in the account that
+organisation is bound to and admits the dial, asked only when caller and
+agent are of different accounts (`Dispatcher.ReachAcross`). Every such
+dial not admitted gets `session.AcrossRefusedMsg`
+(`TestAcrossOneRefusal`). The session is metered to its dialer
+(`Opened.Payer`, `Dispatcher.OpenPayerMeter`) and `Core.RecheckAcross`
+ends the sessions a revoke no longer grants
+(`TestRecheckAcrossCutsARevokedSession`). Without a `CrossPolicy` (this
+module's own composition) every other account is refused, as before. No
+exported API removed or changed.
+
 ### Fixed: a re-attach reaches the replaced connection that holds its session (lane DRAINROUTE)
 
 While a rolling update's new process took an agent over, a client whose

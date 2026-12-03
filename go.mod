@@ -15,7 +15,7 @@ require (
 	github.com/nfltr/link/peerlink/quiclink v0.10.3
 	github.com/nfltr/quic-go v0.63.1-nfltr.11
 	github.com/nfltr/relay/client v0.32.0
-	github.com/nfltr/relay/proto v0.23.4
+	github.com/nfltr/relay/proto v0.23.5-0.20261203164017-6939882c8f84
 	github.com/pires/go-proxyproto v0.16.0
 	github.com/prometheus/client_golang v1.23.2
 	github.com/prometheus/client_model v0.6.2

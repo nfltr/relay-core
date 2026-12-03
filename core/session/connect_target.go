@@ -37,6 +37,9 @@ type TargetRules struct {
 func (d *Dispatcher) ResolveTarget(ctx context.Context, caller identity.Principal, reaches func(string) (bool, error), t Target, rules TargetRules) (string, string, error) {
 	var agent string
 	var refusal *Refusal
+	if t.Org != "" {
+		return d.resolveAcross(ctx, caller, t, rules)
+	}
 	if t.Name != "" {
 		agent, t.Service, refusal = d.ResolveName(ctx, caller, reaches, t)
 	} else {
