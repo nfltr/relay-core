@@ -93,7 +93,7 @@ func (f *Frontend) serveSession(r *http.Request, caller identity.Principal, open
 	session.Forward(f.Logger, session.ChainConnect, s, open.GetAnswer(), func(ctx context.Context) (peerlink.Session, func(), error) {
 		// The agent's answer is the client's when it reads answers either
 		// way; an owner's session either way (the agent's service table).
-		t := session.Target{Agent: open.GetAgentId(), Service: open.GetTargetAddr(), E2EE: e2ee, Answer: open.GetAnswer() || session.AnswersNatively(s), Hold: true, Exclude: open.GetExclude(), Name: open.GetName()}
+		t := session.Target{Agent: open.GetAgentId(), Service: open.GetTargetAddr(), E2EE: e2ee, Answer: open.GetAnswer() || session.AnswersNatively(s), Hold: true, Exclude: open.GetExclude(), Name: open.GetName(), Org: open.GetOrg()}
 		out, err := f.Core.Open(ctx, caller, t)
 		var refusal *session.Refusal
 		var dial *session.DialError
@@ -123,8 +123,9 @@ func (f *Frontend) serveSession(r *http.Request, caller identity.Principal, open
 		}
 		metrics.RecordConnectSession(e2ee, "open")
 		f.audit(r, out.AgentID, open, "allowed", "")
-		// The agent's owner pays for the session.
-		session.MeterChain(ctx, f.Core.Dispatcher.OpenMeter(metrics.PathConnect, out.AgentID))
+		// The agent's owner pays for the session; its dialer, when it is
+		// of another account.
+		session.MeterChain(ctx, f.Core.Dispatcher.OpenPayerMeter(metrics.PathConnect, out.AgentID, out.Payer))
 		began := metrics.TransferBegin(metrics.PathConnect)
 		return faultSession(t.Service, out.Session), func() {
 			if out.Release != nil {

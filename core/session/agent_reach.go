@@ -30,6 +30,21 @@ type Policy interface {
 	Allowed(p identity.Principal, agent identity.AgentRef, a Action) (bool, error)
 }
 
+// CrossPolicy decides for a caller of another account (the relay
+// server spec/Reach.tla XTarget, XAdmit): an abuse and
+// metering gate, never the authority (the serving machine checks the
+// grant itself). The relay server's reads the organisation's verified status;
+// relay-core holds none (no CrossPolicy: every other account is refused).
+// An error is the policy's unavailability, never "no".
+type CrossPolicy interface {
+	// ResolveAcross is the machine named name in the account organisation
+	// org is bound to ("" none: no such organisation, or no such name).
+	ResolveAcross(p identity.Principal, org, name string) (identity.MachineID, error)
+	// AllowedAcross: p, of another account than owner, may dial agent, a
+	// machine of owner, by a grant of organisation org in force.
+	AllowedAcross(p identity.Principal, agent identity.AgentRef, owner, org string) (bool, error)
+}
+
 // Reach is the one reach decision (the relay server spec/Reach.tla Allowed):
 // every dial path and every listing asks it. p reaches agentID when it is
 // an agent ref of p's own account (its owner: the principal it connected
@@ -40,6 +55,19 @@ type Policy interface {
 // ONLY) every authenticated principal reaches every agent, but for an
 // agent with no account (core/nf1anon), which no principal reaches.
 func (d *Dispatcher) Reach(p identity.Principal, agentID string, a Action) (bool, error) {
+	return d.reach(p, agentID, "", a)
+}
+
+// ReachAcross is Reach for a dial that names organisation org
+// (pb.TCPData.org): an agent of another account than p's is decided by
+// the CrossPolicy alone, an agent of p's own by the Policy as ever (the
+// CrossPolicy is never asked inside one account: an organisation's grant
+// to itself passes no group rule; mutant xorg-hook-same-account).
+func (d *Dispatcher) ReachAcross(p identity.Principal, agentID, org string) (bool, error) {
+	return d.reach(p, agentID, org, Dial)
+}
+
+func (d *Dispatcher) reach(p identity.Principal, agentID, org string, a Action) (bool, error) {
 	if (p.Owner == "" && p.Subject == "") || nf1anon.IsAgent(agentID) || p.Provider == nf1anon.Provider {
 		// An agent with no account is reached by nf1 opens only (they ask
 		// no Reach), and reaches nothing (spec/NF1Anon.tla keyed-route).
@@ -56,7 +84,15 @@ func (d *Dispatcher) Reach(p identity.Principal, agentID string, a Action) (bool
 	if err != nil {
 		return false, err
 	}
-	if owner == "" || owner != p.Owner || d.Policy == nil {
+	switch {
+	case owner == "":
+		return false, nil
+	case owner != p.Owner:
+		if org == "" || d.Cross == nil || a != Dial {
+			return false, nil
+		}
+		return d.Cross.AllowedAcross(p, ref, owner, org)
+	case d.Policy == nil:
 		return false, nil
 	}
 	return d.Policy.Allowed(p, ref, a)

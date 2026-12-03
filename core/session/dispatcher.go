@@ -206,6 +206,8 @@ type Dispatcher struct {
 	// Policy is the reach policy Reach asks (agent_reach.go); nil refuses
 	// every reach (fail closed).
 	Policy Policy
+	// Cross, when set, decides dials from another account (CrossPolicy).
+	Cross CrossPolicy
 	// MachineOwner, when set, is the account a machine belongs to as the
 	// credential store records it (in the owner form principals carry,
 	// identity.Authenticator.Owner); "" when it does not know the machine.

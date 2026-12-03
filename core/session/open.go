@@ -54,6 +54,9 @@ type Target struct {
 	// Name, on an open by name (pb.TCPData.Name), is its target as typed,
 	// "<where>/<service>", with Agent empty: ResolveName resolves it.
 	Name string
+	// Org, on an open by name, is the organisation of another account the
+	// name is a machine of (pb.TCPData.org): ResolveAcross resolves it.
+	Org string
 	// NF1, non-zero, is a capability address's rendezvous id
 	// (pb.TCPData.nf1_rid): the open names no Agent or Service and is
 	// routed to the one live agent whose declaration carries it (nf1.go).
@@ -138,6 +141,10 @@ type Opened struct {
 	peerlink.Session
 	AgentID string
 	Release func()
+	// Payer, when not empty, is the account that pays for the session in
+	// place of the agent's owner: the caller's, for a session into another
+	// account (relay-server spec/Metering.tla CrossChargedToDialer).
+	Payer string
 }
 
 // Open opens a byte session to t on behalf of caller: Reach decides whether
@@ -176,7 +183,12 @@ func (c *Core) openOnce(ctx context.Context, caller identity.Principal, t Target
 		var s peerlink.Session
 		var release func()
 		if s, release, err = c.TCPDispatcher.OnwardWithRetry(route, ep, retries, interval); err == nil {
-			return Opened{Session: s, AgentID: agentID, Release: release}, nil
+			o := Opened{Session: s, AgentID: agentID, Release: release}
+			if t.Org != "" && c.Dispatcher != nil && c.Dispatcher.across(caller, agentID) {
+				o.Payer = caller.Owner
+				o.Release = c.holdAcross(caller, agentID, t.Org, s, release)
+			}
+			return o, nil
 		}
 		err = &DialError{AgentID: agentID, TargetAddr: addr, Err: err}
 	}
