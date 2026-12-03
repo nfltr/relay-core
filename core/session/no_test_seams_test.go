@@ -127,7 +127,7 @@ func TestNoExportedSeamsOnlyTestsUse(t *testing.T) {
 var usedOutside = map[string]bool{
 	"Hello": true, "Verify": true, "AgentsHere": true, "UpdateAgentLabels": true,
 	"GetAllAgentInfo": true, "GetAllUpstreamAgentInfo": true, "AgentCount": true,
-	"RelayTunnel": true, "ServeEndpoint": true, "WorkerPresent": true,
+	"RelayTunnel": true, "ServeEndpoint": true, "WorkerPresent": true, "RecheckAcross": true,
 	"FirstMD": true, "NewInternalAgentLoopback": true, "DispatcherSide": true, "AgentSide": true, "RegisterInternalAgent": true, "NewPodRelayStream": true, "ServeLinkTCP": true, "BindBus": true, "NewReserved": true, "NewSessionListener": true,
 }
 
