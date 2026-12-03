@@ -741,13 +741,15 @@ mutants)
 		expect PresenceLive.cfg Presence.tla "live:$b" -e "$m$b\"/" -e 's/MaxFail = 1/MaxFail = 0/' -e 's/Crash = TRUE/Crash = FALSE/'
 	done
 	# Takeover.tla: a second registration of an agent ID (lane SERVEDUP).
-	for b in silent-replace no-lock relay-refuses notice-ignored; do
+	# newest-only, close-idle: a re-attach of a replaced holder's stream (lane DRAINROUTE).
+	for b in silent-replace no-lock relay-refuses notice-ignored newest-only close-idle; do
 		expect Takeover.cfg Takeover.tla "takeover:$b" -e "$m$b\"/"
 	done
 	expect Takeover.cfg Takeover.tla witness:takeover-refused -e 's/^    LockLive$/    WitnessRefused/'
 	expect Takeover.cfg Takeover.tla witness:takeover-replaced -e 's/^    LockLive$/    WitnessReplaced/'
 	expect Takeover.cfg Takeover.tla witness:takeover-other-cred -e 's/^    LockLive$/    WitnessOtherCred/'
 	expect Takeover.cfg Takeover.tla witness:takeover-stale -e 's/^    LockLive$/    WitnessStaleTakeover/'
+	expect Takeover.cfg Takeover.tla witness:takeover-reattach-older -e 's/^    LockLive$/    WitnessReattachOlder/'
 	# AgentReplace.tla: which stream a new session takes while a new
 	# connection replaces the agent's (lane AGENTREPLACE): the code before
 	# (route-by-id), the window as offline, a newer connection's early

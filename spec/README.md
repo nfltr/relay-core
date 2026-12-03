@@ -1474,10 +1474,14 @@ serve` both take it in `upcli.Run`).
 | `Crash(p)` | the process dies; the kernel releases its `flock` |
 | `Detect` | the agent link's or stream's liveness ending a dead holder's session |
 | `Restart(p)` | a supervisor (systemd, launchd) starting the process again |
+| `OpenStream` | a client's session reaching the agent's newest connection (`TCPDispatcher.agentStream`) |
+| `GoDirect` | relay client `agent` direct paths: the session moves to a direct path, its relayed stream ends |
+| `Reattach` | the client's relayed re-attach to the reserved service `nfltr-direct` (relay client `direct_client.go` `lost`, `direct_server.go` `reattach`); the relay's choice of connection: `core/session/reattach.go` (`TCPDispatcher.reattaching`, `reattachLeg`) |
+| `EndStream` | the session's end; a replaced holder's connection then closes (relay client `move.go` `waitIdle`) |
 
 Invariants (`Takeover.cfg`, `make spec`: two processes with one credential
-on one machine, one with another credential on another; 16,520 distinct
-states, 6 s; `COVERAGE=1` takes every action): `NoSilentReplace` (a process
+on one machine, one with another credential on another; 144,616 distinct
+states, 3 s; `COVERAGE=1` takes every action): `NoSilentReplace` (a process
 that believes it serves is the one dials reach, or its replaced notice is
 on its way), `DuplicateRefused` (two live processes of one machine never
 both register without `--replace`), `NoFalseRefusal` (a restart after an
@@ -1491,7 +1495,19 @@ caught: `silent-replace` (the relay does not tell the replaced stream:
 while it holds a session: `NoFalseRefusal`). Witnesses, each violated:
 `WitnessRefused`, `WitnessReplaced`, `WitnessOtherCred`,
 `WitnessStaleTakeover` (a restart takes over its dead predecessor's
-session). Tests: `core/session` `TestAgentTunnelReconnectOfTheSameProcessIsNotATakeover`,
+session). Re-attach (lane DRAINROUTE, nfltr's
+`TestOrgTakeoverKeepsOpenStream` under a lost direct path): a client's
+stream taken before a takeover stays reachable until its holder's drain
+ends, `ReattachReachesHolder` (a re-attach is refused only once its holder
+is gone). Mutants: `newest-only` (the relay offers a re-attach to the
+agent's newest connection only, which answers ABORT: the code before),
+`close-idle` (the replaced process counts only relayed sessions, so a
+stream on a direct path lets its relay connection go). Witness
+`WitnessReattachOlder` (a re-attach reaches a replaced holder). The
+relay offers the re-attach to the newest connection, then, on its ABORT,
+to each older one of the agent still up (prior art: a proxy's retry of
+a request the upstream refused unprocessed, RFC 9110 section 9.2.2;
+nginx `proxy_next_upstream`); the OPEN is idempotent until answered. Tests: `core/session` `TestAgentTunnelReconnectOfTheSameProcessIsNotATakeover`,
 `TestTCPTakeoverOnAnotherReplicaLetsOpenSessionsFinish`,
 `TestConnectHTTPTakeover`; nfltr `upcli` `TestUpRefusesASecondHolder`,
 `TestHeldExit`, `catcli` `TestServeRefusesASecondHolder`.
