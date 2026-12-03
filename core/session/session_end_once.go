@@ -6,7 +6,7 @@ package session
 import "github.com/nfltr/relay/proto/pb"
 
 // A session's end toward the agent is sent once (spec/AgentLink.tla
-// OneEnd, spec/README.md finding 51, lane DOUBLEABORT): handleLocalConn
+// OneEnd, spec/README.md finding 51): handleLocalConn
 // and pumpToAgent can each end a visitor's session, and the pump's read
 // of a conn handleLocalConn reset fails too.
 

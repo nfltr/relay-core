@@ -109,7 +109,7 @@ func PassCloseWrite(c net.Conn) error {
 }
 
 // ErrPeerUnreachable: a session refused without a dial, a dial to the
-// peer having failed slowly a moment ago (the replica link's back-off, relay-server
+// peer having failed slowly a moment ago (the replica link's back-off, the relay server
 // core/replicas): a retry
 // toward it waits for nothing new (DialAgentWithRetry stops).
 var ErrPeerUnreachable = errors.New("replica link: peer unreachable")

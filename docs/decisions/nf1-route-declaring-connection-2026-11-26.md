@@ -1,6 +1,6 @@
 # An nf1 open reaches only a connection that declared the address (2026-11-26)
 
-Lane NF1ROUTE. Found by lane R42PREP: relay-core `relaycoretest`
+In relay-core `relaycoretest`
 `TestNF1RelayCap` failed 8 of 20 runs under `-race -count=20` at main
 (3 of 20 at the r42 candidate) with `dial: nf1: server key does not match
 the address's pin`. The r42 stopgap (R42FIX2, `b5ba80b`) gave the test's
@@ -19,7 +19,7 @@ restarted the agent with a fresh key under the same name, or a test's
 second agent under one id), its agent answers the TLS with the old key and
 the client's pin refuses. That is safe (no wrong peer is ever accepted) but
 every open in every same-id replacement window fails: a process restart,
-nfltr's one-agent-per-machine hold (lane ONEAGENT).
+nfltr's one-agent-per-machine hold.
 
 ## Design
 
@@ -57,7 +57,7 @@ nfltr's one-agent-per-machine hold (lane ONEAGENT).
   does, `errShareUnenforced`).
 - **The other replica.** `ServeLinkTCP` applies the same rule to a session
   another replica forwarded (it calls `onwardLocal`). The replica link's
-  open frame is relay-server's (`core/replicas/peer_link.go`
+  open frame is the relay server's (`core/replicas/peer_link.go`
   `peerTCPOpen`): until it carries `TCPEndpoint.NF1`, a forwarded nf1 open
   is routed as before there (follow-up below).
 
@@ -142,9 +142,9 @@ flow.
 
 ## Follow-ups
 
-- relay-server `core/replicas/peer_link.go`: carry `TCPEndpoint.NF1` in
+- The relay server's `core/replicas/peer_link.go`: carry `TCPEndpoint.NF1` in
   `peerTCPOpen` (one field each way), so a forwarded nf1 open gets the
-  rule on the agent's replica. Gate: relay-server `go test ./relaytest/`
+  rule on the agent's replica. Gate: the relay server's `go test ./relaytest/`
   plus a cross-replica variant of `TestNF1OpenWaitsForTheDeclaringConnection`.
 - Sibling routes with the same assumption (audit 2026-11-26, every caller
   of `TCPDispatcher.agentStream`): `onward` (owner `/connect`, shares, SNI

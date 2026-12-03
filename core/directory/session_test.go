@@ -42,7 +42,7 @@ func TestPutSessionRenewOrdersBySeqNotClock(t *testing.T) {
 			&Value{PodIP: "10.0.0.2", Since: t0.Add(-time.Minute).UnixNano(), Credential: "o"}, nil},
 		{"a session without seq orders by its clock", Session{Since: t0, Credential: "o"},
 			&Value{PodIP: "10.0.0.2", Since: t0.Add(-time.Minute).UnixNano(), Seq: 9, Credential: "o"}, nil},
-		// Finding R7 (relay-server spec/README.md, Replicas.tla seq-tie): a
+		// Finding R7 (the relay server spec/README.md, Replicas.tla seq-tie): a
 		// store that restarted empty gave a new claim the Seq of a session
 		// still live elsewhere; the later start wins, or neither yields.
 		{"equal Seqs after a store loss: the later session holds", Session{Since: t0, Seq: 1, Credential: "o"},
@@ -142,7 +142,7 @@ func TestPutSessionClaimAndGetSession(t *testing.T) {
 }
 
 // TestRenewalNeverLowersSeqOnThisPod: an older session's renewal on the
-// pod whose newer session holds the record writes nothing (relay-server
+// pod whose newer session holds the record writes nothing (the relay server
 // spec/README.md finding 4: with the Seq-compared delete, the older one's
 // end would then delete the record).
 func TestRenewalNeverLowersSeqOnThisPod(t *testing.T) {

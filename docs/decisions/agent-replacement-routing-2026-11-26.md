@@ -1,11 +1,10 @@
 # A new session reaches the agent's current connection, not the one it replaced (2026-11-26)
 
-Lane AGENTREPLACE (design and spec; the code is the lanes under "Code
-lanes"). Input: lane NF1ROUTE's sibling audit
-(`docs/decisions/nf1-route-declaring-connection-2026-11-26.md`
-"Follow-ups"), `spec/Takeover.tla`, `spec/NF1Claim.tla`, nfltr's
-one-agent-per-machine design (`docs/decisions/one-agent-per-machine-2026-11-25.md`:
-a restart or an upgrade replaces the agent id's connection).
+Design and spec. Input: the sibling audit in
+`docs/decisions/nf1-route-declaring-connection-2026-11-26.md`
+"Follow-ups", `spec/Takeover.tla`, `spec/NF1Claim.tla`, and the
+one-agent-per-machine design (a restart or an upgrade replaces the agent
+id's connection).
 
 ## Gap
 
@@ -146,15 +145,15 @@ hold that stream forever (spec mutant `late-old-kept`, `ReplacedEnds`).
 ### The other replica
 
 A replaced connection on replica A and the new one on B: A's renewal is
-superseded and its primary yields (existing, relay-server
+superseded and its primary yields (existing, the relay server
 `spec/Replicas.tla`); an open on A finds no route, the inventory names B
 and the open is forwarded; B's `ServeLinkTCP` routes it by B's rule above,
 so it waits out B's window too. A's routing before its renewal notices the
-supersede is relay-server's (Replicas.tla), unchanged by this design.
+supersede is the relay server's (Replicas.tla), unchanged by this design.
 
 ## Invariants (spec `AgentReplace.tla`) and the test that fails if each breaks
 
-| invariant | meaning | test (code lane L3) |
+| invariant | meaning | test (code) |
 |---|---|---|
 | `PlaceCurrent` | a new session reaches only the current connection's stream (before the agent's first commit here: a connection no commit replaced) | `TestOpenInTheWindowTakesNoReplacedStream` (core/session: the new `ConnectTCP` held, an open of each caller class, none on the old stream); relaycoretest `TestTakeoverWindowOpensReachTheNewConnection` (an agent restarted under its id with a new E2EE certificate, `/connect` opens in a loop across the restart, none refused by the pin; `-race -count=50`) |
 | `CurrentNotYielded` | the current connection's stream is never out of rotation | `TestEarlyStreamOfANewerConnectionTakesSessionsAtItsCommit` |
@@ -299,8 +298,8 @@ commit's log line names the replaced and the new connection ids.
    tests above; before and after `go test -race -run TestTCPTunnel
    ./core/session/` and `BenchmarkTCPTunnelThroughput` (one comparison
    per registration and per commit, none per open beyond today's).
-4. **relay-server:** bump; `go test ./relaytest/` and a cross-replica
+4. **the relay server:** bump; `go test ./relaytest/` and a cross-replica
    variant of `TestOpenWaitsForTheNewConnectionsStream`; NF1ROUTE's
    `peerTCPOpen` field can ride.
 5. **nfltr:** bump and vendor; ONEAGENT's hold relies on it; release notes;
-   then hosted's `min_client_generation = 4` (decision 1).
+   then the hosted product's `min_client_generation = 4` (decision 1).

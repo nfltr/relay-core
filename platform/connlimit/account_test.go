@@ -143,7 +143,7 @@ func BenchmarkAccountsAdmitNoLimits(b *testing.B) {
 
 // TestAccountsIPv6SourceIsSlash64: the addresses of one IPv6 /64 are one
 // source (an attacker with a /64 holds 2^64 addresses), another /64 is
-// another (nfltr docs/decisions/nf1-anon-2026-11-16.md, the anonymous
+// another (the anonymous
 // caps).
 func TestAccountsIPv6SourceIsSlash64(t *testing.T) {
 	a := NewAccounts(Limits{SourceMax: 1})

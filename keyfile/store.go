@@ -8,9 +8,7 @@
 // (Store, Load). A machine joins only with a single-use code (KeyManager
 // MintCode, Enrol: the data dir's machine CA signs its certificate); the
 // file holds no bearer secret. KeyManager enrols, reloads and revokes
-// machines, and Provider authenticates their certificates (nfltr
-// docs/decisions/tenants-reach-policy-2026-11-07.md, Decided 7;
-// docs/decisions/api-key-cut-2026-11-15.md).
+// machines, and Provider authenticates their certificates.
 package keyfile
 
 import (
@@ -90,7 +88,7 @@ func NewStore() *Store {
 // Load reads a key file: one "<machine id> <name> spki:<hex>
 // [account=<machine id>]" per non-empty, non-comment line; a name is
 // unique in its account. A line of another form (a sha256: line of the API keys before the cut:
-// keys are gone, docs/decisions/api-key-cut-2026-11-15.md) refuses the
+// keys are gone) refuses the
 // file: enrol its machines with a code (nfltr-relay machines code). A file
 // without lines is an empty store.
 func Load(path string) (*Store, error) {

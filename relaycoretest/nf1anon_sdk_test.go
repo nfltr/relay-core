@@ -16,8 +16,7 @@ import (
 	"github.com/nfltr/relay/client/nfnet"
 )
 
-// TestNF1AnonSDKEndToEnd (nfltr docs/decisions/nf1-anon-2026-11-16.md
-// sections 1 and 2): the relay SDK's anonymous listener (nfnet.Listen with
+// TestNF1AnonSDKEndToEnd: the relay SDK's anonymous listener (nfnet.Listen with
 // no credential) registers at a relay core, which echoes its declaration,
 // and a dialer with no credential opens its address.
 //

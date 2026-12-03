@@ -177,7 +177,7 @@ const proxyHeaderTimeout = 2 * time.Second
 // trustProxyHeaders reads a PROXY protocol (v1 or v2) header on the proxy,
 // gRPC, SNI router and internal ports from the senders in
 // security.proxy_protocol.trusted (comma-separated IPs or CIDRs: the load
-// balancer in front of several relays, lane SCALE-LB), so the per-source
+// balancer in front of several relays), so the per-source
 // limits, nf1.source_* caps and rate limits see the client the header names.
 // The internal port for the balancer's health check of /ready, which sends
 // the header too (Hetzner: PROXY v1 on the check; without it every target
@@ -366,7 +366,7 @@ var inherited atomic.Bool
 // InheritedListeners reports whether Listen was handed listening sockets by
 // the process that started it (a systemd socket unit: LISTEN_FDS,
 // sd_listen_fds(3)). That socket outlives this process, so a second relay
-// process can take connects on it while this one drains (relay-server
+// process can take connects on it while this one drains (the relay server
 // spec/Handover.tla).
 func InheritedListeners() bool { return inherited.Load() }
 

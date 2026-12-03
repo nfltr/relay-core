@@ -23,8 +23,7 @@ import (
 	"github.com/spf13/viper"
 )
 
-// The capability address's caps (nfltr
-// docs/decisions/nf1-rendezvous-2026-11-13.md section 4), per replica,
+// The capability address's caps, per replica,
 // read from the nf1.* settings at first use. One account key each: conns
 // and opens count per source address only, address per rid (and per rid
 // and source).

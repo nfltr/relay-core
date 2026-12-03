@@ -21,8 +21,7 @@ import (
 // NF1NotServed is the one answer to an open of a capability address that
 // no live agent serves here: unknown, offline, every server's dial failed,
 // or a relay without the shared directory. It names no agent, so a caller
-// learns nothing about which rendezvous ids exist (nfltr
-// docs/decisions/nf1-rendezvous-2026-11-13.md section 4).
+// learns nothing about which rendezvous ids exist (.
 const NF1NotServed = "no nf1 service at this address"
 
 func nf1NotServed() *Refusal {
@@ -33,7 +32,7 @@ func nf1NotServed() *Refusal {
 // declare t.NF1 (directory.NF1Index), each a holder of the address's
 // server key (agent_services.go), newest claim first, the next when a dial
 // finds the agent gone, within the route budget (spec/NF1Claim.tla Decide,
-// Dial; nfltr docs/decisions/nf1-risks-2026-11-14.md). The session is that
+// Dial). The session is that
 // agent's service of the declaration, end to end encrypted, as an
 // anonymous caller (no identity reaches the agent). The agent's owner pays
 // (the frontend meters the session). A refusal never names an agent; a
@@ -156,7 +155,7 @@ type nativeLeg interface {
 // stop: a link refusal of its leg, or the connection's end) is the one
 // answer NF1NotServed, as for an unknown address; the agent's own
 // refusal passes on (spec/NF1Claim.tla Answer, OneAnswer, mutant
-// lost-answer; lane PIPERESET2: TestNF1CapsAndNotServed read "relay
+// lost-answer; TestNF1CapsAndNotServed read "relay
 // unreachable"). A leg without native answers (an in-band one) is s.
 func nf1Leg(s peerlink.Session) peerlink.Session {
 	if l, ok := s.(nativeLeg); ok && l.Answers() {

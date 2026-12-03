@@ -9,7 +9,7 @@
 # package's last shard skips what its other shards run, so every test runs
 # exactly once. core/session's ~420 tests run mostly one at a time and wait
 # on loopback connections and timers: it was the race pass's long pole
-# (181 s of ~240 s on the runner). The pattern is relay-server's
+# (181 s of ~240 s on the runner). The pattern is the relay server's
 # scripts/test-sharded.sh.
 set -uo pipefail -f # -f: the shard regexps are not globs
 cd "$(dirname "$0")/.."

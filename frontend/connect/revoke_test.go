@@ -94,7 +94,7 @@ func TestRevokedSessionsEndTyped(t *testing.T) {
 		}
 		if tc.typed {
 			// the join reads the relay's side: a clean end there closed the
-			// agent's leg cleanly (link before lane LINKABORT)
+			// agent's leg cleanly
 			if err := <-relayEnd; !unauthenticated(err) {
 				t.Errorf("%v: the relay's side of the session read %v, want the abort it sent", tc.cause, err)
 			}
@@ -134,13 +134,13 @@ func (c *gatedConn) Write(b []byte) (int, error) {
 	return c.Conn.Write(b)
 }
 
-// TestCutSessionsReadTheReasonBeforeTheClose (lane BILLABORT): a data
+// TestCutSessionsReadTheReasonBeforeTheClose: a data
 // connection whose credential's hold ends (a revocation, an expiry, an
 // exhausted balance) ends each open session with its typed abort, and the
 // client reads that abort before the connection's close, also when a
 // write was in flight as the cut came (link's flush then leaves the
 // ABORT buffered for that write's next turn; a close at once dropped it,
-// relay-server TestBillingRefusalTyped read a bare EOF on a Linux CI run).
+// The relay server TestBillingRefusalTyped read a bare EOF on a Linux CI run).
 func TestCutSessionsReadTheReasonBeforeTheClose(t *testing.T) {
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {

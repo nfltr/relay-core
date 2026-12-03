@@ -138,7 +138,7 @@ func tracePresWake(f *presenceFeed, events []*presencev1.PresenceEvent, reset bo
 func tracePresCursor(f *presenceFeed) { f.tr.step(presEvent{Ev: "Cursor"}) }
 
 // tracePresSnap: the watcher's re-list answered the agent (on, its labels)
-// or not. The watcher's listing is relay-server's (myAgents): its tests
+// or not. The watcher's listing is the relay server's (myAgents): its tests
 // record it.
 func tracePresSnap(f *presenceFeed, on bool, labels map[string]string) {
 	f.Mu.Lock()

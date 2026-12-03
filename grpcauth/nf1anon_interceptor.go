@@ -22,7 +22,7 @@ import (
 // NF1AnonStreamInterceptor registers an agent stream that no credential
 // authenticated (it runs after AuthStreamInterceptor) and that declares
 // only capability addresses, each with its registration proof, as
-// anonymous (core/nf1anon; nfltr docs/decisions/nf1-anon-2026-11-16.md
+// anonymous (core/nf1anon
 // section 1), when r takes such registrations: its ConnectHTTP counts
 // against the anonymous caps, its other streams join that registration.
 // Each is held under the anonymous principal until its NotAfter, when it

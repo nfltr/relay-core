@@ -1,6 +1,5 @@
 ------------------------------ MODULE NF1Cap ------------------------------
-(* The owner's daily cap on an nf1 address's relayed bytes (nfltr         *)
-(* docs/decisions/nf1-relay-cap-2026-11-25.md, spec/README.md             *)
+(* The owner's daily cap on an nf1 address's relayed bytes (spec/README.md *)
 (* "NF1Cap.tla"). An address served with an account: its owner pays for   *)
 (* every relayed byte of its sessions, whoever opens them (OpenMeter). A   *)
 (* leaked address must cost the owner at most the cap the owner set: the  *)

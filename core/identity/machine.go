@@ -14,8 +14,7 @@ import (
 // MachineID names a machine: 128 random bits the machine store assigns at
 // enrolment (never a client's choice), printed "m-" and 26 lowercase base32
 // characters. It is stable across key rotation and never reused; names are
-// labels resolved to it at the edge (nfltr docs/decisions/
-// tenants-reach-policy-2026-11-07.md "Identity: machine id").
+// labels resolved to it at the edge.
 type MachineID string
 
 // MachineIDLen is the length of every MachineID.
@@ -35,9 +34,9 @@ var ErrMachineNotEnrolled = errors.New("machine_not_enrolled: this credential na
 
 // ErrMachineRevoked and ErrMachineExpired: a provider refuses the
 // credential of a machine that was revoked, or whose certificate expired
-// past the renewal grace (relay-server security.MachineByCert). Typed so
+// past the renewal grace (the relay server security.MachineByCert). Typed so
 // the relay's refusal names the reason (relaystatus.MachineReason) and the
-// client says it (relay-server docs/decisions/machine-refusal-reason-2026-11-29.md).
+// client says it.
 var (
 	ErrMachineRevoked = errors.New("machine_revoked: this machine was revoked; enrol it again")
 	ErrMachineExpired = errors.New("machine_offline_too_long: this machine was offline for more than 90 days; sign it in again")

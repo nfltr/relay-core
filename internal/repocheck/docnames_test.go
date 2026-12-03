@@ -22,7 +22,7 @@ import (
 // (as TestPublicPackagesAreDocumented walks them) name only what exists: no
 // unexported identifier, no member a type lacks, no name api/*.txt records
 // as removed that the package does not export again (link's and relay's
-// test of the same name; lane RCAPI). A doc may qualify a name by its
+// test of the same name). A doc may qualify a name by its
 // package's name ("session.Core"); frontend and core/frontend share theirs,
 // so a "frontend." name must be an export of either.
 func TestDocsNameNoGhosts(t *testing.T) {

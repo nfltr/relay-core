@@ -67,7 +67,7 @@ func TestDispatcher_watchAgentSession_Heartbeat_HeartbeatResetsTickerWithoutInve
 	heartbeats <- &pb.TunnelFrame{} // trigger heartbeat handler
 
 	// Ends after the heartbeats were handled, not at a fixed time: a 20 ms
-	// deadline on a loaded machine (load 35 on 8 CPUs, round r99) ended the
+	// deadline on a loaded machine (load 35 on 8 CPUs) ended the
 	// watch before its session start.
 	ctx, stop := context.WithCancel(context.Background())
 	defer stop()

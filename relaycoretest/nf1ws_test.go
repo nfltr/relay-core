@@ -24,8 +24,8 @@ import (
 	"github.com/spf13/viper"
 )
 
-// wsClient is a browser's WebSocket as the extension's bundle uses it
-// (nfltr docs/decisions/browser-peer-2026-11-16.md section 2): masked
+// wsClient is a browser's WebSocket as the extension's bundle uses it:
+// masked
 // binary messages, the server's close code kept.
 type wsClient struct {
 	net.Conn
@@ -151,8 +151,7 @@ func wsUntil(t *testing.T, proxy string, addr capaddr.Address) (*wsClient, net.C
 	}
 }
 
-// TestNF1WebSocket (nfltr docs/decisions/browser-peer-2026-11-16.md
-// section 2): a browser with no credential opens an address over
+// TestNF1WebSocket: a browser with no credential opens an address over
 // wss://R/nf1/v1 (subprotocol nf1.v1): its first message the rid, then
 // the session's bytes, the shipped nf1 handshake end to end; an unknown
 // rid closes 4003 (not served), another secret fails the proof (the

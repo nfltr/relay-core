@@ -18,7 +18,7 @@ import (
 )
 
 // TestNF1OpenWaitsForTheDeclaringConnection (spec/NF1Claim.tla Routes,
-// Waits; mutants route-by-id, no-wait; lane NF1ROUTE): an nf1 open of an
+// Waits; mutants route-by-id, no-wait): an nf1 open of an
 // address reaches only a stream whose connection declared it. The
 // replaced connection of the agent id, declaring another address (its
 // agent holds another key), takes no such session: the open waits for the

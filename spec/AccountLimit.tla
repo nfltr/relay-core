@@ -1,13 +1,12 @@
 ---------------------------- MODULE AccountLimit ----------------------------
-(* The account's own connection limits (nfltr/nfltr                        *)
-(* docs/decisions/relay-plan-conn-limits-2026-11-08.md), past the flood      *)
+(* The account's own connection limits, past the flood                     *)
 (* floor: one relay replica's limiter (platform/connlimit Accounts) counts   *)
 (* each admitted visitor connection against its account in total and        *)
 (* against (account, source address), open connections and a token bucket  *)
 (* of new ones, under the limits of the plan revision the replica holds.     *)
 (* The plan is one value in the accounts store (the global settings); a      *)
 (* change is a new revision, which the replica applies when the journal      *)
-(* says so (relay-server Journal.tla bounds when): Apply. Counts are per     *)
+(* says so (the relay server Journal.tla bounds when): Apply. Counts are per     *)
 (* replica; a replica is modelled alone (two are two copies of this).        *)
 EXTENDS Naturals, FiniteSets
 

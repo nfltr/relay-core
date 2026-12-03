@@ -27,7 +27,7 @@ func (c countingDialer) DialRelay(context.Context, string, *slog.Logger) (*PodRe
 // forwarded (its record named this replica) whose agent is not here is
 // refused NotFound, never forwarded again: a record flapping between two
 // replicas, or one naming this replica with no stream here (the loopback),
-// would bounce or loop the stream with no hop bound (relay-server
+// would bounce or loop the stream with no hop bound (the relay server
 // spec/README.md, Replicas finding 4). TCP sessions are served the same
 // way (ServeLinkTCP).
 func TestRelayTunnelFromAPeerIsServedHereOnly(t *testing.T) {

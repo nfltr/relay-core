@@ -1,6 +1,6 @@
 # A gRPC connection with no stream is closed (2026-11-11)
 
-Lane RELAYPERF, from the audit of iroh-relay's open relay bugs (iroh issue
+From the audit of iroh-relay's open relay bugs (iroh issue
 4630: no deadline on the identity handshake after the WebSocket upgrade).
 
 ## Gap
@@ -47,7 +47,7 @@ Same audit, same class: `compose.Serve`'s proxy `http.Server` set
 net/http waits for a keep-alive connection's next request without a bound,
 so a client that made one request and then sent nothing was held for good
 (HTTP/1.1 and HTTP/2). It now takes `http.server.idle_timeout` (default
-120 s), the setting relay-server's own proxy server already uses. A request
+120 s), the setting the relay server's own proxy server already uses. A request
 in progress is not affected (the idle timer runs only between requests).
 
 Test: `compose/proxy_idle_test.go` `TestProxyClosesAnIdleKeepAliveConnection`

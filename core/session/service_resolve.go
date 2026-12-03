@@ -3,8 +3,8 @@
 
 package session
 
-// A service by name, "<service>@<group>" (nfltr
-// docs/decisions/service-discovery-2026-11-12.md section 3): the relay
+// A service by name, "<service>@<group>" (:
+// the relay
 // picks one instance per open among the agents of the caller's account
 // whose declarations publish the service under the group (the directory's
 // ServiceIndex), and the client checks the instance's certificate. No

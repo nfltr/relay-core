@@ -27,7 +27,7 @@ func (r revokeAfterRead) Authenticate(ctx context.Context, c identity.Credential
 
 // TestKeyFileRevocationDuringAuthenticate: a key revoked (KeyManager.Revoke
 // -> OnRevoke -> Authenticator.Revoke) while its connection authenticates
-// is cut at Hold and not cached (relay-server spec/README.md finding 5).
+// is cut at Hold and not cached.
 func TestKeyFileRevocationDuringAuthenticate(t *testing.T) {
 	km, pr, ca := certManager(t)
 	m := enrol(t, km, ca, "agent-1", "")

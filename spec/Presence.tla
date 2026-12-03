@@ -1,7 +1,7 @@
 ------------------------------ MODULE Presence ------------------------------
 (* The presence feed across relay replicas (core/session presence.go, the  *)
 (* label update and record renewal in dispatcher.go and                    *)
-(* dispatcher_inventory_refresh.go; relay-server's gateway presence.go,    *)
+(* dispatcher_inventory_refresh.go; the relay server's gateway presence.go,    *)
 (* my_agents.go and the Redis bus redisbus). spec/README.md "Presence.tla".*)
 (*                                                                          *)
 (* The feed is a wake signal: a watcher (presenceclient.Wait) long-polls    *)
@@ -353,7 +353,7 @@ UpdateWrite(r) ==
 
 \* A replica crashes: its streams vanish with no release and no down; its
 \* records expire at their TTL (Expire), publishing nothing (finding 12).
-\* The design: every other replica sees its marker expire (relay-server
+\* The design: every other replica sees its marker expire (the relay server
 \* inventory_epoch.go) and resyncs its own feed once the records it may
 \* have left expired too (Sweep). Mutant no-crash-resync: none does.
 CrashR(r) ==

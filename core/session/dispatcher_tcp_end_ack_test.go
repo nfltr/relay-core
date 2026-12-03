@@ -269,7 +269,7 @@ func TestTCPTunnelEndAckAgentAbortResetsClient(t *testing.T) {
 // TestTCPTunnelEndAckRepeatedHalfCloseAcksOnce: an agent that repeats a
 // session's half close while it keeps its stream open but stops reading
 // gets one ack: before, each repeat started a goroutine waiting for the
-// outbox until the stream ended (lane ENDACKRC, low).
+// outbox until the stream ended.
 func TestTCPTunnelEndAckRepeatedHalfCloseAcksOnce(t *testing.T) {
 	a := NewTCPAgentStream()
 	a.endAck = true

@@ -18,13 +18,12 @@ import (
 var errAccountRequired = &link.Abort{Code: dataplane.AbortCode(nf1anon.Reason), Msg: nf1anon.Msg}
 
 // budgeted is out, the onward leg of an nf1 session to agentID, counted
-// against an anonymous agent's leg budget and its source's bucket (nfltr
-// docs/decisions/nf1-anon-2026-11-16.md section 2, spec/NF1Anon.tla
+// against an anonymous agent's leg budget and its source's bucket (spec/NF1Anon.tla
 // Relay, Cut, TimeCut): past either, or past the leg's time limit, both
 // legs are aborted with ERROR_REASON_ACCOUNT_REQUIRED. An account's leg
 // (leg nil) is out itself: never budgeted, spliced as before. A budgeted
 // leg hides out's concrete type, so the join copies through it, but passes
-// its end on (endLeg: lane QUICEND, TestSessionWrappersPassTheEndOn).
+// its end on (endLeg, TestSessionWrappersPassTheEndOn).
 func budgeted(in, out peerlink.Session, leg *nf1anon.Leg) peerlink.Session {
 	if leg == nil {
 		return out
@@ -142,7 +141,7 @@ func (l *budgetChainLeg) Close() error                { l.b.close(); return l.Ch
 // endLeg is a link or quiclink session: every end method a joint uses
 // (peerlink: EndAcker, endSyncer, receiptSyncer). Hidden behind
 // budgetChainLeg, an anonymous nf1 leg's joint half-closed it without
-// waiting for the far end and never held its end (lane QUICEND).
+// waiting for the far end and never held its end.
 type endLeg interface {
 	peerlink.ChainSession
 	peerlink.EndAcker

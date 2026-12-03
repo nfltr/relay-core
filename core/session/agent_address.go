@@ -11,9 +11,8 @@ import (
 	"github.com/nfltr/relay/proto/wire/agentservices"
 )
 
-// AgentAddress is an agent as a caller names it (relay-server
-// spec/Reach.tla Dial, DialOwn; nfltr
-// docs/decisions/tenants-reach-policy-2026-11-07.md "Names are labels"),
+// AgentAddress is an agent as a caller names it (the relay server
+// spec/Reach.tla Dial, DialOwn),
 // one of:
 //
 //   - a ref "<machine id>-<service>" (Ref set): that agent;

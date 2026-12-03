@@ -16,8 +16,8 @@ import (
 )
 
 // sessionSet is a data connection's open sessions, so that its
-// credential's revocation ends each one typed before the connection closes
-// (nfltr docs/decisions/key-revocation-ends-sessions-2026-11-01.md). The
+// credential's revocation ends each one typed before the connection closes.
+// The
 // zero value is ready to use.
 type sessionSet struct {
 	mu sync.Mutex
@@ -83,8 +83,7 @@ const endFlush = 2 * time.Second
 // once those ABORTs are written. AbortWith only buffers its frame when a
 // write is in flight, and Mux.Close drops what is buffered, so the close
 // is a Drain: GOAWAY (the client opens nothing more here), the connection
-// closed with every frame written (lane BILLABORT,
-// TestCutSessionsReadTheReasonBeforeTheClose).
+// closed with every frame written (TestCutSessionsReadTheReasonBeforeTheClose).
 func endData(m *dataplane.Mux, open *sessionSet, cause error) {
 	open.abort(credentialAbort(cause))
 	ctx, cancel := context.WithTimeout(context.Background(), endFlush)

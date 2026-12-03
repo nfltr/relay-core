@@ -80,7 +80,7 @@ var stuckTail, stuckSndBuf = func() ([]byte, int) {
 // one that resets with bytes unread is link.ErrReset; a conn that is not
 // TCP cannot tell (errEndUnknown). Crossing ends (the far app's FIN
 // first: the relay's from LAST_ACK) are delivered on Linux and unknown
-// on macOS (spec/AgentLink.tla VisitorKernel, lane VISITOREND).
+// on macOS (spec/AgentLink.tla VisitorKernel).
 func TestWaitFinAcked(t *testing.T) {
 	old := endDoneIdle
 	endDoneIdle = 300 * time.Millisecond
@@ -214,7 +214,7 @@ func visitorSession(t *testing.T, a *tcpAgentStream, small bool) (far *net.TCPCo
 // the visitor's kernel acknowledged the FIN; a visitor that stops reading
 // gets no report, and the session is aborted toward the agent
 // (TCPData.abort) and cut at the visitor (spec/AgentLink.tla DoneTruth,
-// VisitorAbort; mutant report-on-write; lane VISITOREND).
+// VisitorAbort; mutant report-on-write).
 func TestTCPTunnelVisitorEndDoneOnceKernelAcked(t *testing.T) {
 	old := endDoneIdle
 	endDoneIdle = 300 * time.Millisecond
@@ -283,7 +283,7 @@ func (c *slowCut) Close() error {
 // pump's read, failing as the reset's Close began, sent the abort while
 // the visitor's kernel could still send the queued tail and FIN: a
 // visitor reading again then got a clean end (box
-// 20261122T011741Z-relay-core-0d30b042b80e.log, lane LANDREDS).
+// 20261122T011741Z-relay-core-0d30b042b80e.log).
 func TestTCPTunnelVisitorAbortAfterReset(t *testing.T) {
 	old := endDoneIdle
 	endDoneIdle = 300 * time.Millisecond

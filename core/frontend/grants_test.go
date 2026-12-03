@@ -93,7 +93,7 @@ func TestShareUsesReportsGrantedCodes(t *testing.T) {
 	}
 }
 
-// TestShareUsesReportsAtOnceNearTheEnd (relay-server spec/Share.tla
+// TestShareUsesReportsAtOnceNearTheEnd (the relay server spec/Share.tla
 // urgent, finding S2): a visit to a code whose end, as its grant read it, is
 // within the flush interval is reported at once, so the issuer extends the
 // code before it ends; a visit to a code far from its end waits for the
@@ -134,7 +134,7 @@ func TestShareUsesReportsAtOnceNearTheEnd(t *testing.T) {
 	}
 }
 
-// TestShareUsesKeepsUsesAFailedSendDid (relay-server spec/Share.tla
+// TestShareUsesKeepsUsesAFailedSendDid (the relay server spec/Share.tla
 // FailReport/Resend, finding 3): a report the issuer does not take keeps
 // its uses, and the next flush, one After later, sends them again (merged
 // with uses since, the later reservation kept); a use whose reservation has
@@ -209,7 +209,7 @@ func TestCachedGrantsForgetAll(t *testing.T) {
 }
 
 // TestCachedGrantsForgetID: a revocation names the share's id, never its
-// code (lane RSPOST); the id's grant is read again, another code's stays
+// code; the id's grant is read again, another code's stays
 // cached.
 func TestCachedGrantsForgetID(t *testing.T) {
 	reads := map[string]int{}

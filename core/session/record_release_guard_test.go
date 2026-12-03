@@ -17,7 +17,7 @@ import (
 // reaper, Subscribe's end) removes the agent's record through
 // releaseAgentRecord, which deletes it only while it names that session:
 // a delete by pod alone (DeleteIPs) removed a newer session's record on
-// the same replica (relay-server spec/README.md, Replicas finding 1;
+// the same replica (the relay server spec/README.md, Replicas finding 1;
 // mutant delete-pod-only). DeleteIPs is called only as
 // releaseAgentRecord's fallback (an inventory without sessions).
 func TestNoPodOnlyRecordDelete(t *testing.T) {

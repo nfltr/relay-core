@@ -17,7 +17,7 @@ import (
 
 // A flow-control frame (cancel, ack) reaches the agent: every agent the
 // relay admits reads them (the protocol v1 Hello cut postdates flow
-// control; lane LR8 deleted the branch that dropped them for older agents).
+// control; the branch that dropped them for older agents is deleted).
 func TestRelayRequestsToAgentSendsFlowControlFrames(t *testing.T) {
 	for _, tc := range []struct{ name string }{{"agent"}} {
 		t.Run(tc.name, func(t *testing.T) {

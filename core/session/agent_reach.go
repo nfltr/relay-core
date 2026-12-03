@@ -21,7 +21,7 @@ const (
 )
 
 // Policy decides whether principal p may act on agent, an agent of p's own
-// account (Reach checked that first). relay-server's is cedar-go over the
+// account (Reach checked that first). The relay server's is cedar-go over the
 // account's groups and rules, keyed by its revision; relay-core holds none
 // of its own. The policy reads p.Machine's group from its own snapshot (a
 // move takes effect at the revision that made it), never from p.Group. An error is the policy's unavailability (the caller answers
@@ -30,7 +30,7 @@ type Policy interface {
 	Allowed(p identity.Principal, agent identity.AgentRef, a Action) (bool, error)
 }
 
-// Reach is the one reach decision (relay-server spec/Reach.tla Allowed):
+// Reach is the one reach decision (the relay server spec/Reach.tla Allowed):
 // every dial path and every listing asks it. p reaches agentID when it is
 // an agent ref of p's own account (its owner: the principal it connected
 // with here, else its directory record) and the Policy allows the action.
@@ -136,7 +136,7 @@ func (d *Dispatcher) A2AReaches(source, target string) (bool, error) {
 
 // AccountIsOneGroup is the Policy of a relay without groups (the core's own
 // composition, compose.Serve): every machine of an account reaches every
-// agent of it. A relay with groups (relay-server) sets its own.
+// agent of it. A relay with groups (the relay server) sets its own.
 type AccountIsOneGroup struct{}
 
 // Allowed implements Policy: Reach already checked the account.

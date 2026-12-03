@@ -34,13 +34,13 @@ const (
 	PathSSH                     // nfltr ssh-proxy / shell
 	PathTCPLink                 // a session on the agent link over link/TCP
 	PathTCPQUIC                 // a session on the agent link over QUIC
-	PathTCPDataConn             // retired with agent data connections (lane LINKV013): never recorded; kept, the order is append only
+	PathTCPDataConn             // retired with agent data connections: never recorded; kept, the order is append only
 	PathTCPGRPC                 // a session on the agent's gRPC frame streams
 	PathA2A                     // an agent-to-agent call
 	PathReplica                 // a session another replica carries
 	PathP2PRelay                // p2p relayed through the relay
 	PathMailbox                 // the mailbox service
-	_                           // retired with the blob service (lane BLOBREST): no symbol, no label; kept, the order is append only
+	_                           // retired with the blob service: no symbol, no label; kept, the order is append only
 	PathAccounts                // the accounts service
 	numPaths
 )

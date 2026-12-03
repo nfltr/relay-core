@@ -3,8 +3,8 @@
 
 package session
 
-// QAD, QUIC address discovery (lane DIRECTPATH; nfltr
-// docs/decisions/direct-paths-2026-11-11.md "QAD"): a connection on the
+// QAD, QUIC address discovery (:
+// a connection on the
 // agent link's UDP port that negotiates ALPN qadALPN is answered with the
 // address its packets came from, as this relay saw it, and closed. An
 // endpoint behind NAT learns its reflexive address there, from the same

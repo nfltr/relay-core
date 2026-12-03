@@ -20,7 +20,7 @@ import (
 	"google.golang.org/grpc/status"
 )
 
-// Reach (relay-server spec/Reach.tla Allowed): two accounts on one relay,
+// Reach (the relay server spec/Reach.tla Allowed): two accounts on one relay,
 // alice (machines "alice" and "alice-2") and bob (machine "bob"). Each
 // machine's agents are refs <machine id>-<service>.
 var (
@@ -48,7 +48,7 @@ func machinePrincipal(seed, owner string) identity.Principal {
 	return identity.Principal{Provider: "keys", Owner: owner, Machine: m, Subject: string(m)}
 }
 
-// groupPolicy is a policy over groups of machines (relay-server's cedar
+// groupPolicy is a policy over groups of machines (the relay server's cedar
 // policy in miniature): a machine reaches the agents of its own group.
 // The group of the caller is read from its snapshot, never p.Group.
 type groupPolicy struct {
@@ -179,7 +179,7 @@ func TestReachRefusesRevokedAfterApply(t *testing.T) {
 // a path that skips the policy). connect (KeyReach), A2A (dispatch and
 // the delivering replica's RelayTunnel), the direct subdomain's
 // DialReaches, and the serving replica's ServeLinkTCP. Browse
-// is relay-server's (its own table).
+// is the relay server's (its own table).
 func TestReachEveryPath(t *testing.T) {
 	d := newTwoAccountDispatcher(t, denyAll{})
 	alice := machinePrincipal("alice", "alice@example.com")
@@ -384,7 +384,7 @@ func (p *providerPolicy) Allowed(c identity.Principal, _ identity.AgentRef, _ Ac
 // TestA2ASourceStatesItsProvider: an A2A source's principal (agentPrincipal,
 // read from its owner) carries the provider of its owner form, the
 // primary's for an unqualified owner, so a policy that decides by provider
-// (relay-server's reach.Policy refuses one none stated) answers A2A as it
+// (the relay server's reach.Policy refuses one none stated) answers A2A as it
 // answers the same machine's own dials. Before, the source's provider was
 // "": every A2A call within an account refused.
 func TestA2ASourceStatesItsProvider(t *testing.T) {

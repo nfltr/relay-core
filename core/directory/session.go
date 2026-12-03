@@ -33,7 +33,7 @@ import (
 // renewal; the agent then reconnects and its next claim, above the stale
 // record's Seq, wins.
 // One that takes the same Seq as the stale session's is ordered by their
-// start times, so one of them yields (relay-server spec/README.md finding
+// start times, so one of them yields (the relay server spec/README.md finding
 // R7).
 
 // ErrSuperseded is returned by a renewal when a newer session of the agent
@@ -110,7 +110,7 @@ func (d *ipInventory) PutSession(ctx context.Context, agentID string, s Session,
 		Services:     s.Services,
 	}
 	// The checks, the record and its set entries in one store step: no
-	// claim lands between the checks and the write (relay-server
+	// claim lands between the checks and the write (the relay server
 	// spec/README.md findings 2 and 3, spec/README.md finding 38), and no
 	// reader finds the record without its set entries (finding 47). A
 	// renewal restores what a restarted store lost.
@@ -119,7 +119,7 @@ func (d *ipInventory) PutSession(ctx context.Context, agentID string, s Session,
 		superseded = false
 		if !renew {
 			// A claim writes over any record but a later claim's (two
-			// claims racing: relay-server finding 2).
+			// claims racing: the relay server finding 2).
 			return v == nil || s.Seq == 0 || v.Seq <= s.Seq
 		}
 		if v != nil && recordSession(v).Newer(s) {
@@ -157,7 +157,7 @@ func (d *ipInventory) DeleteSession(ctx context.Context, agentID string, s Sessi
 	ctx, cancel := context.WithTimeout(ctx, d.opTimeout)
 	defer cancel()
 	// The check and the delete are one store step (Cache.DelIf): a claim
-	// landing meanwhile is kept, with its set entries (relay-server
+	// landing meanwhile is kept, with its set entries (the relay server
 	// spec/README.md finding 1b; spec/README.md findings 38, 47). An error
 	// leaves the record: the caller's release failed (finding 27).
 	self := GetPodIP()
@@ -208,7 +208,7 @@ func (d *ipInventory) nextSeq(ctx context.Context, agentID string) (int64, error
 
 // Newer reports whether a is a later session of the agent than b: by their
 // Seqs when both have one, an equal Seq (a store that restarted empty gave
-// it twice: relay-server spec/README.md finding R7) or none by their start
+// it twice: the relay server spec/README.md finding R7) or none by their start
 // times.
 func (a Session) Newer(b Session) bool {
 	if a.Seq != 0 && b.Seq != 0 && a.Seq != b.Seq {

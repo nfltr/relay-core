@@ -26,7 +26,7 @@ import (
 )
 
 // machineRefusals: each typed machine refusal a provider states and the
-// reason the relay's answer names (lane REFUSALWHY2).
+// reason the relay's answer names.
 var machineRefusals = []struct {
 	err    error
 	reason relayv1.ErrorReason
@@ -78,7 +78,7 @@ func (r *revocable) Authenticate(_ context.Context, c identity.Credential) (iden
 
 // TestRevokedConnectedMachineIsToldOnItsNextSession, over a real
 // listener: a machine holds a stream; the relay revokes it; the stream
-// ends as a credential's end (the client redials, relay-server spec
+// ends as a credential's end (the client redials, the relay server spec
 // MachineAuth.tla AgentStopsOnlyRefused) and the redial's refusal reads,
 // in the client's words, "it was revoked" within seconds.
 func TestRevokedConnectedMachineIsToldOnItsNextSession(t *testing.T) {

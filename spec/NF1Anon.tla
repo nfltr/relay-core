@@ -1,6 +1,5 @@
 ------------------------------ MODULE NF1Anon ------------------------------
-(* An nf1 address served with no account on either side (nfltr            *)
-(* docs/decisions/nf1-anon-2026-11-16.md, spec/README.md "NF1Anon.tla"):   *)
+(* An nf1 address served with no account on either side (spec/README.md "NF1Anon.tla"): *)
 (* the relay carries such a session's signalling only (the rendezvous      *)
 (* answer, TLS, the proof, the control exchange), never its bulk. An       *)
 (* anonymous server registers an address with its registration proof and   *)

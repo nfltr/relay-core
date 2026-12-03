@@ -1,7 +1,6 @@
 # A ConnectHTTP agent updates its own labels (2026-11-12)
 
-Lane HEALTHLABEL, for service discovery's health label (nfltr
-`docs/decisions/service-discovery-2026-11-12.md` sections 2-3: a service is
+For service discovery's health label (a service is
 down while its agent advertises `nfltr.health.<service>=down`,
 `agentservices.HealthLabel`).
 
@@ -16,7 +15,7 @@ applied by `Dispatcher.UpdateAgentLabels` to the `*GRPCStream` in
 over the agent's session. Two reads also missed an HTTP agent's labels on
 another replica: the instance pick (`agentLabels`) read `Upstreams`, then
 the streamer record (the agent's `ConnectTCP` record, written without
-labels), and relay-server `myAgents` listed other replicas' agents from
+labels), and the relay server's `myAgents` listed other replicas' agents from
 streamer records only, so a re-listing presence watcher never saw an HTTP
 agent's labels there.
 
@@ -66,7 +65,7 @@ agent's labels there.
   Reads now follow the record that carries the services:
   `agentLabels` (the instance pick and `presenceServices`) reads the HTTP
   stream here, else the `AgentTunnel` stream here, else the dispatcher
-  record, else the streamer record; relay-server `myAgents` lists other
+  record, else the streamer record; the relay server's `myAgents` lists other
   replicas' dispatcher records before their streamer records, so a re-list
   shows a remote HTTP agent's labels and its services' health.
 - **Reconnect.** A new stream starts with its connect labels; the agent
@@ -107,7 +106,7 @@ stay; an update after the stream ended writes nothing; an update past the
 bounds applies nothing (the next one applies). relay
 `client/agent`: `SetLabels` sends on the current stream, resends after a
 reconnect, refuses past the bounds and on a relay without the header.
-relay-server `relaytest` `TestReplicasHTTPAgentLabels`: an `nfltr up`-style
+The relay server's `relaytest` `TestReplicasHTTPAgentLabels`: an `nfltr up`-style
 agent on one replica sets `nfltr.health.<svc>=down`; the other replica's
 presence lists it, and a down service is not picked while an up one is;
 another agent's key cannot change it (it has no stream of that agent).

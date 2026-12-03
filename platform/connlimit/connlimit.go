@@ -8,8 +8,6 @@
 // connections an IP holds open at once (MaxPerIP) and new connections an IP
 // opens a second (Rate, bursts up to Burst). A refused connection is closed
 // and counted (metrics.IncrConnRefusals).
-// docs/decisions/relay-flood-hardening-2026-11-05.md (nfltr) has the
-// measurements behind the defaults.
 package connlimit
 
 import (

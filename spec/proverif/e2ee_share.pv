@@ -25,7 +25,7 @@
      core/session/e2ee_share_gate.go:35-40   enforcesShare: the stream (its primary) names the share
      core/session/dispatcher_tcp.go:295,329,460,735  the gate on each local path
      core/session/peer_link_tcp.go:50        the gate on a session the replica link brought
-     relay-server core/replicas/peer_link.go:563,576  Share carried on the replica link
+     the relay server core/replicas/peer_link.go:563,576  Share carried on the replica link
      relay client/agent/e2ee_share_policy.go:121-153  the agent's check: SHA-256 digests, constant time
      relay client/agent/session_plan.go:78-80          every E2EE session of the certificate, whatever SNI
      nfltr cmd/nfltr/internal/tunnelcli/main_tunnel_routes.go:179-196  the policy as the relay returned it *)
@@ -36,7 +36,7 @@
    core/session/e2ee_share_bindings_test.go (TestE2EEShareModelBindings,
    make spec-bindings) that sends it there and requires a refusal; relay.*
    rows are in github.com/nfltr/relay client/agent, relayserver.* in
-   relay-server core/replicas. The test fails when its rows and these ids
+   the relay server core/replicas. The test fails when its rows and these ids
    differ. Query 2 is an attack by design: no row.
      BIND:gate.here               Gate on replica X (gate-skipped-here)
      BIND:gate.link               Gate on replica Y (gate-skipped-on-link)

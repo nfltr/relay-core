@@ -24,8 +24,7 @@ import (
 	"google.golang.org/grpc/codes"
 )
 
-// A browser opens a capability address over a WebSocket (nfltr
-// docs/decisions/browser-peer-2026-11-16.md section 2, "the relay path"):
+// A browser opens a capability address over a WebSocket:
 // GET NF1WebSocketPath with subprotocol NF1Subprotocol; its first message
 // is the address's rid (binary, agentservices.RIDSize bytes), and from
 // then on each binary message carries the session's bytes, both ways. The

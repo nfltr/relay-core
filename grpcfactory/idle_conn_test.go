@@ -73,7 +73,7 @@ func TestServerClosesAConnectionThatOpensNoStream(t *testing.T) {
 
 // TestServerClosesAStalledHandshake: a connection that sends nothing (or
 // stops inside its TLS handshake) is closed at grpc.connection_timeout,
-// not grpc-go's 120 s (relay-flood-hardening-2026-11-05).
+// not grpc-go's 120 s.
 func TestServerClosesAStalledHandshake(t *testing.T) {
 	defer viper.Reset()
 	const timeout = time.Second

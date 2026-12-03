@@ -18,7 +18,7 @@ import (
 // loop: past the stall bound that call is refused (its consumer sees
 // handle.Stalled, the agent gets a cancel) and the agent's other calls go on.
 // Before, the loop waited on the stuck call until its caller went away
-// (relay-link-package-2026-10-10.md "F1 fixed", sibling receiveFromGRPCAgent
+// (sibling receiveFromGRPCAgent
 // -> TxnRegistry.Fanout).
 func TestGRPCAgentLoopRefusesAStuckCaller(t *testing.T) {
 	d, cancel := newTestDispatcher(t)

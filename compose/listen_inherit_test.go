@@ -19,7 +19,7 @@ import (
 // TestListenTakesInheritedSockets: a relay started by a systemd socket unit
 // (LISTEN_FDS, sd_listen_fds(3)) serves the port on the socket it was
 // handed and binds nothing of its own there, so two relay processes share
-// one listening socket during a release (relay-server spec/Handover.tla
+// one listening socket during a release (the relay server spec/Handover.tla
 // NoRefusal). The parent holds the socket, as the socket unit does; without
 // the inherited socket the child's bind fails with "address already in
 // use". A second handed socket, on a port Listen does not serve, waits for

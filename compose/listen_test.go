@@ -345,8 +345,7 @@ func TestListenHostBindsPrivatePortsToTheirAddress(t *testing.T) {
 }
 
 // The per-source-IP connection limits sit in front of the public ports
-// (proxy, gRPC) and not the internal or metrics ones
-// (relay-flood-hardening-2026-11-05).
+// (proxy, gRPC) and not the internal or metrics ones.
 func TestListenLimitsOnlyPublicPorts(t *testing.T) {
 	viper.Set("http.server.enabled", true)
 	viper.Set("grpc.enabled", true)

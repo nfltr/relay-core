@@ -16,7 +16,7 @@ import (
 // An agent is routable (Upstreams) before AgentTunnel sends its ref header.
 // A frame routed to it in that window made gRPC send empty headers first:
 // the client found no ref and took its plain id, so every A2A E2EE call for
-// its ref was refused as a misroute (lane A2AFINAL2, the hub's warm on
+// its ref was refused as a misroute (the hub's warm on
 // arrival). The header comes before any frame.
 func TestAgentTunnelRefHeaderPrecedesARoutedFrame(t *testing.T) {
 	client, d, cleanup := newA2ABufConnEnv(t)

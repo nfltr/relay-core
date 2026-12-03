@@ -1,6 +1,6 @@
 ----------------------------- MODULE Failover -----------------------------
 (* An agent and its clients with several relays (design, lane            *)
-(* RELAYFAILOVER; nfltr/nfltr docs/decisions/relay-failover-2026-11-08.md, *)
+(* RELAYFAILOVER, *)
 (* spec/README.md "Failover.tla"). No code yet: the steps name the Go     *)
 (* they will be.                                                          *)
 (*                                                                          *)
@@ -257,7 +257,7 @@ HoldEnds(s) ==
     /\ st' = [st EXCEPT ![s] = "reported"] /\ rep' = [rep EXCEPT ![s] = "not_found"]
     /\ UNCHANGED <<idx, tried, ent, tgt, execs>> /\ UNCHANGED agentVars /\ UNCHANGED relayVars /\ UNCHANGED shareVars
 
-(* ---------------- the share (relay-server shares, existing) ------------ *)
+(* ---------------- the share (the relay server shares, existing) ------------ *)
 
 \* A visit of the share at e: served by the endpoints of its cluster, which
 \* route it to the agent. The bug ("share-everywhere"): the agent's every

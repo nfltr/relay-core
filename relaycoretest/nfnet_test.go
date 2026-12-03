@@ -19,8 +19,7 @@ import (
 
 // The relay SDK's nfnet end to end through a relay core: Listen's agent
 // and Dial's data connections meet here, so the SDK's Listener and Conn
-// are checked against the relay they run on (nfltr
-// docs/decisions/p2p-sdk-2026-11-14.md, section 3).
+// are checked against the relay they run on (.
 
 // sdk is a relay core with an nfnet listener of agent "chat", service
 // "chat", whose agent reaches the relay through grpc (r.GRPC, or a proxy

@@ -20,8 +20,7 @@ import (
 var errRelayCap = &link.Abort{Code: dataplane.AbortCode(nf1cap.Reason), Msg: nf1cap.Msg}
 
 // capped is out, the onward leg of an nf1 session, counted as leg against
-// its address's daily cap (nfltr docs/decisions/nf1-relay-cap-2026-11-25.md,
-// spec/NF1Cap.tla Relay): what fits today is carried, then both legs are
+// its address's daily cap (spec/NF1Cap.tla Relay): what fits today is carried, then both legs are
 // aborted with ERROR_REASON_LIMIT_EXCEEDED.
 func capped(in, out peerlink.Session, leg *nf1cap.Leg) peerlink.Session {
 	b := &budget{in: in, out: out, count: leg.Take, end: leg.End, cutErr: errRelayCap}

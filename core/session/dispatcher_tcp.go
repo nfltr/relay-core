@@ -424,7 +424,7 @@ func (d *TCPDispatcher) handleLocalConn(conn net.Conn, ep TCPEndpoint, as *tcpAg
 						traceVisitorKernel(sess, err)
 					}
 					if err != nil {
-						// Not known delivered (lane VISITOREND): no report, the
+						// Not known delivered: no report, the
 						// session aborted both ways, so the agent's Close fails
 						// at once (spec/AgentLink.tla VisitorAbort). The
 						// visitor first: its kernel's queued tail and FIN never
@@ -602,7 +602,7 @@ func (d *Dispatcher) ConnectTCP(stream pb.Dispatcher_ConnectTCPServer) error {
 		return err
 	}
 
-	if d.agentsGone(agentID) { // relay-server finding M6
+	if d.agentsGone(agentID) {
 		return status.Error(codes.Unavailable, "this relay is stopping: connect again")
 	}
 

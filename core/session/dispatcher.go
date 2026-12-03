@@ -145,7 +145,7 @@ type Dispatcher struct {
 	// jittered moment of the shutdown.
 	AgentsGo <-chan struct{}
 	// ServicesGo, set with AgentsGo, lets the relay's own services
-	// (Config.Uncounted) go later than the other agents (relay-server
+	// (Config.Uncounted) go later than the other agents (the relay server
 	// spec/README.md finding M6: the last usage flush reaches the
 	// accounts service after the agents went); an agent other than a
 	// service is refused a new session once AgentsGo closed. Nil: every

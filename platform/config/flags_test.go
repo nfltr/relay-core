@@ -151,7 +151,7 @@ func TestNoTrafficCaptureFlags(t *testing.T) {
 
 // TestKeysOneSpelling: a boolean key that turns a feature on is *.enabled,
 // never *.enable, and the hosted product's keys are registered by
-// relay-server, the binary that reads them, not here (docs/v1-api-review.md
+// The relay server, the binary that reads them, not here (docs/v1-api-review.md
 // "Config keys").
 func TestKeysOneSpelling(t *testing.T) {
 	product := []string{"security.sql.", "security.session.", "security.google.", "security.users.", "mailbox.service", "ui.dev_dir"}
@@ -161,7 +161,7 @@ func TestKeysOneSpelling(t *testing.T) {
 		}
 		for _, p := range product {
 			if strings.HasPrefix(f.Name, p) {
-				t.Errorf("key %q: a hosted-product key; relay-server registers it", f.Name)
+				t.Errorf("key %q: a hosted-product key; the relay server registers it", f.Name)
 			}
 		}
 	})

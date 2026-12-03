@@ -17,8 +17,8 @@ import (
 // tunnelcli's trap counted six connections while its only test running
 // dialled its own fake relays; another package's client still dialling a
 // 127.0.0.1 port its test had released). On Linux every 127/8 address is
-// local, so the trap listens on one no other test uses. relay-server's
-// trap, on 127.0.0.1 until round r97, failed relaytest on 186 such
+// local, so the trap listens on one no other test uses. The relay server's
+// trap, once on 127.0.0.1, failed relaytest on 186 such
 // connections while every test passed (relay-core had the same exposure).
 func TestTrapCountsOnlyItsOwnAddress(t *testing.T) {
 	if runtime.GOOS != "linux" {

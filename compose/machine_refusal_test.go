@@ -24,7 +24,7 @@ func (r refusingWith) Authenticate(context.Context, identity.Credential) (identi
 
 // TestMachineRefusalNamesItsReasonOnOwnRequests: the relay's own HTTP
 // routes (ownRequests) refuse a machine 401 with the provider's reason in
-// the status JSON (lane REFUSALWHY2).
+// the status JSON.
 func TestMachineRefusalNamesItsReasonOnOwnRequests(t *testing.T) {
 	for err, want := range map[error]machinecred.Reason{
 		identity.ErrMachineRevoked:     machinecred.ReasonRevoked,

@@ -51,7 +51,7 @@ func TestMain(m *testing.M) {
 	os.Exit(leakcheck.Run(m))
 }
 
-// TestCoreServesAgents: the core alone (no relay-server, no database) answers
+// TestCoreServesAgents: the core alone (no the relay server, no database) answers
 // /ready, admits an agent with the token (its TCP data
 // plane bound) and refuses an unknown key as Unauthenticated.
 func TestCoreServesAgents(t *testing.T) {

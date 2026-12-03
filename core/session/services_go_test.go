@@ -14,7 +14,7 @@ import (
 	"github.com/nfltr/relay-core/core/session/sessiontest/fake"
 )
 
-// relay-server spec/README.md finding M6: on a SIGTERM drain without peers
+// The relay server spec/README.md finding M6: on a SIGTERM drain without peers
 // the agents go once the clients drained (AgentsGo), the relay's own
 // services (Config.Uncounted: the accounts service the last usage flush
 // reaches) only once that flush is done (ServicesGo); an agent other than

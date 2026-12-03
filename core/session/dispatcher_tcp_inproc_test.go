@@ -60,7 +60,7 @@ func TestInProcWriteRacingCloseWriteSendsNothingAfterFIN(t *testing.T) {
 // stream's outbox (the agent reads nothing more, its stream stays up)
 // returns once its conn is closed or its session ends (spec/README.md
 // finding 3, WriteReturns). Before, it waited in enqueue holding the
-// session's wmu, so Close waited for it too: relay-server's leakcheck
+// session's wmu, so Close waited for it too: the relay server's leakcheck
 // found the Write of a link session's drain left behind.
 func TestInProcWriteReturnsOnceClosed(t *testing.T) {
 	for _, end := range []struct {

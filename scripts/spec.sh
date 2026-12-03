@@ -573,14 +573,14 @@ mutants)
 	for w in OutlivesFirst NameReused NameInTwoAccounts CodeJoins RevokedDuringReload; do
 		expect KeyAccount.cfg KeyAccount.tla "witness:$w" -e "s/^    ResolveOwnAccount$/    Witness$w/"
 	done
-	# The data dir's machine CA: code enrolment and certificates (lane L5).
+	# The data dir's machine CA: code enrolment and certificates.
 	for b in code-reuse cert-after-revoke cert-any-key code-join-outside; do
 		expect KeyAccountCert.cfg KeyAccount.tla "cert:$b" -e "$m$b\"/"
 	done
 	for w in RotatedAway CertOfRevoked; do
 		expect KeyAccountCert.cfg KeyAccount.tla "witness:$w" -e "s/^    EnrolledAsCoded$/    Witness$w/"
 	done
-	# The admin's sign-in (lane SIGNINJOIN).
+	# The admin's sign-in.
 	for b in signin-other-relay signin-no-key signin-grants-org; do
 		expect KeyAccountSignIn.cfg KeyAccount.tla "signin:$b" -e "$m$b\"/"
 	done
@@ -631,15 +631,15 @@ mutants)
 	expect AgentLinkIface.cfg MCAgentLink.tla interface:abort-unended -e "$m"'abort-unended"/' -e '/^INVARIANTS/,$d'
 	expect AgentLink.cfg MCAgentLink.tla witness:abort -e 's/    AbortTyped/    WitnessAbort/'
 	expect AgentLink.cfg MCAgentLink.tla witness:held-eof -e 's/    NoSilentLoss/    WitnessHeldEof/'
-	# The end's delivery on the gRPC streams (lane ENDGRPC finding 4, 8).
+	# The end's delivery on the gRPC streams.
 	expect AgentLinkDone.cfg MCAgentLink.tla done-on-receipt -e "$m"'done-on-receipt"/'
 	expect AgentLinkDoneLive.cfg MCAgentLink.tla hold-on-done -e "$m"'hold-on-done"/'
 	expect AgentLinkDone.cfg MCAgentLink.tla witness:done -e 's/    DoneTruth/    WitnessDone/'
-	# A visitor's end: delivered only once its kernel acknowledged the FIN (lane VISITOREND).
+	# A visitor's end: delivered only once its kernel acknowledged the FIN.
 	expect AgentLinkDone.cfg MCAgentLink.tla report-on-write -e "$m"'report-on-write"/'
 	expect AgentLinkDoneLive.cfg MCAgentLink.tla silent-unknown -e "$m"'silent-unknown"/'
 	expect AgentLinkDone.cfg MCAgentLink.tla witness:visitor-abort -e 's/    DoneTruth/    WitnessVisitorAbort/'
-	# One end per session (lane DOUBLEABORT): a second abort; an inProcConn
+	# One end per session: a second abort; an inProcConn
 	# forgotten at Close before its half close's ack.
 	expect AgentLinkAbort.cfg MCAgentLink.tla double-abort -e "$m"'double-abort"/'
 	expect AgentLink.cfg MCAgentLink.tla close-before-ack -e "$m"'close-before-ack"/'
@@ -672,7 +672,7 @@ mutants)
 	expect Handoff.cfg Handoff.tla witness:parked-open -e 's/^    LinkOpensAnswered$/    WitnessParkedOpen/'
 	expect Handoff.cfg Handoff.tla witness:end-unparked -e 's/^    ParkOffered$/    WitnessEndUnparked/'
 	# HTTPPool.tla: the HTTP keep-alive pool across a replaced primary or
-	# QUIC connection (lane HTTPPOOL); witnesses.
+	# QUIC connection; witnesses.
 	for b in pool-by-agent no-retire no-single-use retire-any; do
 		expect HTTPPool.cfg HTTPPool.tla "httppool:$b" -e "$m$b\"/"
 	done
@@ -706,7 +706,7 @@ mutants)
 	expect Move.cfg Move.tla race:settle-timer -e 's/Lease = TRUE/Lease = FALSE/'
 	expect Move.cfg Move.tla race:supersede-ends -e "$m"'supersede-ends"/'
 	# Findings MV-1 (peer forwards), MV-2 (the drain's bound), MV-4 (TCP rotation), 45 (arrival), 46 (onward); witnesses.
-	# Lane REDISREANNOUNCE: the record expiring while A routes (the move stopped renewing it; a re-announce left unrenewed).
+	# The record expiring while A routes (the move stopped renewing it; a re-announce left unrenewed).
 	for b in peer-no-lease drain-bound-after-stop tcp-stays-in-rotation no-arrival-wait peer-refuses-moved move-stops-renewal reannounce-no-refresh; do
 		expect Move.cfg Move.tla "$b" -e "$m$b\"/"
 	done
@@ -718,7 +718,7 @@ mutants)
 	expect Move.cfg Move.tla witness:b-gone -e 's/^    OneOwner$/    WitnessBGone/'
 	expect Move.cfg Move.tla witness:arriving -e 's/^    OwnerServes$/    WitnessArriving/'
 	expect Move.cfg Move.tla witness:reannounced -e 's/^    RecordLives$/    WitnessReannounced/'
-	# Finding 50 (lane SCALE-REBALANCE): a move whose tries all land on A (a
+	# Finding 50: a move whose tries all land on A (a
 	# load balancer that still hands new connections to A) only delays it.
 	for b in ask-once agent-ignores-reask move-dials-old-connection; do
 		expect MoveLive.cfg Move.tla "live:$b" -e "$m$b\"/"
@@ -740,7 +740,7 @@ mutants)
 	for b in subscriber-stops outbox-stops publish-drop; do
 		expect PresenceLive.cfg Presence.tla "live:$b" -e "$m$b\"/" -e 's/MaxFail = 1/MaxFail = 0/' -e 's/Crash = TRUE/Crash = FALSE/'
 	done
-	# Takeover.tla: a second registration of an agent ID (lane SERVEDUP).
+	# Takeover.tla: a second registration of an agent ID.
 	for b in silent-replace no-lock relay-refuses notice-ignored; do
 		expect Takeover.cfg Takeover.tla "takeover:$b" -e "$m$b\"/"
 	done
@@ -749,7 +749,7 @@ mutants)
 	expect Takeover.cfg Takeover.tla witness:takeover-other-cred -e 's/^    LockLive$/    WitnessOtherCred/'
 	expect Takeover.cfg Takeover.tla witness:takeover-stale -e 's/^    LockLive$/    WitnessStaleTakeover/'
 	# AgentReplace.tla: which stream a new session takes while a new
-	# connection replaces the agent's (lane AGENTREPLACE): the code before
+	# connection replaces the agent's: the code before
 	# (route-by-id), the window as offline, a newer connection's early
 	# stream yielded; a replaced primary never ended (no yield; its late
 	# ConnectTCP kept); witnesses.
@@ -772,7 +772,7 @@ mutants)
 	expect Directory.cfg Directory.tla witness:dir-end-keeps -e 's/^    DeleteOwn$/    WitnessEndKeeps/'
 	expect Directory.cfg Directory.tla witness:dir-tie -e 's/^    NoPingPong$/    WitnessTie/'
 	expect Directory.cfg Directory.tla witness:dir-stale-member -e 's/^    IndexComplete$/    WitnessStaleMember/'
-	# PutSession's renew as a GET, then a SET (finding 38, relay-server
+	# PutSession's renew as a GET, then a SET (finding 38, the relay server
 	# finding 3) and DeleteSession as a GET, then a DEL (finding 47): the
 	# code before each became one store step. No store loss: the race alone.
 	for b in renew-get-set delete-get-del; do
@@ -781,9 +781,9 @@ mutants)
 	# NF1Claim.tla: which agent an nf1 address reaches (NF1RISKS, design):
 	# the code before it (no-proof, exactly-one), the dial without a
 	# fallback, the rejected rule (refuse-second); witnesses.
-	# The agent's leg's link refusal passed on (lane PIPERESET2). An open
+	# The agent's leg's link refusal passed on. An open
 	# routed by agent id onto a replaced connection's stream, and the
-	# replacement window taken as a failed dial (lane NF1ROUTE).
+	# replacement window taken as a failed dial.
 	for b in no-proof exactly-one no-fallback refuse-second lost-answer route-by-id no-wait; do
 		expect NF1Claim.cfg NF1Claim.tla "nf1:$b" -e "$m$b\"/"
 	done
@@ -964,7 +964,7 @@ traces)
 	echo "== CallLifecycle, agent-to-agent calls (relay spec/TraceCallLifecycle.tla)"
 	checktraces "$work/cltraces" cltrace || st=1
 	# The accept/refuse recorder (trace_failover_on.go) has no checker yet:
-	# spec/TraceFailover.tla is lane RFTRACE's. Its traces are not AgentLink's.
+	# spec/TraceFailover.tla is not written yet. Its traces are not AgentLink's.
 	echo "== Failover: $(ls "$work"/ftraces | wc -l | tr -d ' ') traces recorded, not checked (no spec/TraceFailover.tla yet)"
 	if [ -n "${COVERAGE:-}" ]; then
 		# Presence.tla's steps no presence trace took: test gaps.

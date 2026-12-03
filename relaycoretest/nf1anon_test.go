@@ -126,8 +126,7 @@ func anonMetric(t *testing.T, name, value string) float64 {
 	return 0
 }
 
-// TestNF1AnonLegBudget (nfltr docs/decisions/nf1-anon-2026-11-16.md
-// section 4; spec/NF1Anon.tla LegBounded, TypedFailure): an agent with no
+// TestNF1AnonLegBudget (spec/NF1Anon.tla LegBounded, TypedFailure): an agent with no
 // credential serves its address; a session's relayed leg carries its
 // handshake and a small exchange, and a peer writing 200 KiB relayed is cut
 // at the leg's budget with ERROR_REASON_ACCOUNT_REQUIRED, having carried no

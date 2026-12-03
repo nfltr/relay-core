@@ -1,7 +1,6 @@
 ------------------------------ MODULE NF1Claim ------------------------------
 (* Which agent an nf1 capability address's open reaches when several      *)
-(* agents' records declare its rendezvous id (nfltr docs/decisions/        *)
-(* nf1-risks-2026-11-14.md, spec/README.md "NF1Claim.tla"). Agents are    *)
+(* agents' records declare its rendezvous id (spec/README.md "NF1Claim.tla"). Agents are *)
 (* agent ids: a reconnect or a replica takeover of one agent replaces its  *)
 (* own record (Claim again), never adds a second one; Directory.tla checks *)
 (* that record's own lifecycle. Holders hold the address's server key      *)
@@ -15,7 +14,7 @@
 (* IndexComplete). One open at a time, repeated: the snapshot of the set,  *)
 (* each member's record read in its own step, then the dial, newest claim  *)
 (* first, falling back to the next on a failed dial.                       *)
-(* The replacement window (lane NF1ROUTE): an agent id's connections come  *)
+(* The replacement window: an agent id's connections come  *)
 (* and go; a new connection writes its record (ConnectHTTP) before its     *)
 (* ConnectTCP stream registers, and until then the agent's newest stream   *)
 (* is the replaced connection's, which may hold another key (an earlier    *)
@@ -207,7 +206,7 @@ Dial ==
 \* The agent's answer (FeatureChain: the agent answers the open itself).
 \* An agent gone before it answered (its link ended, its record since or
 \* soon): its leg's link refusal (connection lost, draining) is the one
-\* answer not served, never passed on (lane PIPERESET2: relay-core
+\* answer not served, never passed on (relay-core
 \* TestNF1CapsAndNotServed read "relay unreachable"; mutant lost-answer,
 \* the code before). No other candidate is tried: the client's first
 \* bytes went to this leg.
@@ -243,7 +242,7 @@ IndexComplete == \A a \in Agents : rec[a] # 0 => a \in idx
 \* (with the pin, the rest refuse at the client anyway: this is the
 \* duplicate that would make every open fail), on a stream of a connection
 \* that declared the rid: never a replaced or sibling connection under the
-\* agent's id that holds another key (lane NF1ROUTE; TestNF1RelayCap, 8 of
+\* agent's id that holds another key (TestNF1RelayCap, 8 of
 \* 20 runs under -race: "server key does not match the address's pin").
 RouteSound == op.pc = "done" /\ op.res \in Agents => op.res \in Holders /\ op.via = "rid"
 

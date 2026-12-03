@@ -22,8 +22,8 @@ import (
 // connect: "accept" (the record claimed, the agent registered) or "refuse"
 // (ALREADY_ATTACHED, nothing claimed), with the relay ids the connect
 // named, one file per dispatcher, <dir>/failover-<relay id>-<n>.ndjson,
-// each line under traceMu (trace_on.go). For a later TraceFailover.tla
-// (lane RFTRACE), merged with the agent's recorder.
+// each line under traceMu (trace_on.go). For a later TraceFailover.tla,
+// merged with the agent's recorder.
 
 type failoverEvent struct {
 	Ev    string   `json:"ev"`    // accept | refuse

@@ -19,14 +19,14 @@ import (
 
 // TestIndexRacesMemory: the index sets stay consistent with the records
 // under concurrent claims, deletes and prunes on the one-replica store
-// (relay-server runs the same suite on Redis).
+// (the relay server runs the same suite on Redis).
 func TestIndexRacesMemory(t *testing.T) {
 	directorytest.RunIndexRaces(t, func(*testing.T) directory.Cache { return directory.NewMemoryCache() })
 }
 
 // hookCache runs hook once, just before the first store call that writes
 // a key or set named in on, so another writer lands between a caller's
-// read and its write (nfltr docs/decisions/nf1-index-atomic-2026-11-14.md).
+// read and its write.
 type hookCache struct {
 	directory.Cache
 	on   func(key string) bool
@@ -117,7 +117,7 @@ func TestIndexStepsAreAtomic(t *testing.T) {
 		}
 	})
 
-	// relay-server spec/README.md findings 3 and 2: a claim landing between
+	// The relay server spec/README.md findings 3 and 2: a claim landing between
 	// a renewal's (or an older claim's) read and its write keeps the record
 	// (Directory.tla NoResurrect, mutant renew-get-set; Replicas.tla
 	// race:claim-order).

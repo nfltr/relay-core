@@ -44,7 +44,7 @@ func (e *endRecorder) CloseWriteSyncReceived(received func()) error {
 	return e.rec("CloseWriteSyncReceived")
 }
 
-// TestSessionWrappersPassTheEndOn (lane QUICEND; relay's AnswerConn class,
+// TestSessionWrappersPassTheEndOn (relay's AnswerConn class,
 // relay client/nf1 TestAnswerConnPassesTheSessionsEnd): every wrapper the
 // relay puts over a link or quiclink session on a join's path passes its
 // end on: CloseWrite, CloseWriteSync, CloseWriteSyncReceived, Reset, and

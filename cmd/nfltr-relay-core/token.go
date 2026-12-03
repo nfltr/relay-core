@@ -20,8 +20,7 @@ import (
 
 // The guard binary's credential: one token for one machine, the binary's
 // own provider (as examples/custom-auth's): the key file authenticates
-// machine certificates only (nfltr/nfltr
-// docs/decisions/api-key-cut-2026-11-15.md), which this binary's plain
+// machine certificates only, which this binary's plain
 // gRPC port cannot ask for. RELAY_CORE_TOKEN ("<machine id> <name>
 // <token>") names it, else the last line of RELAY_CORE_TOKEN_FILE
 // (default zeroTokenFile).

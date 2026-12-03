@@ -174,7 +174,7 @@ func TestAgentLinkRefusesUnknownToken(t *testing.T) {
 	}
 }
 
-// TestAgentLinkQUICEndAckInterop (lane ENDACKTRUTH): the relay's QUIC
+// TestAgentLinkQUICEndAckInterop: the relay's QUIC
 // agent link prefers quiclink.ALPNEndAck: an agent that offers it
 // negotiates it and the relay's CloseWriteSync waits for the agent's
 // acknowledgement; an older agent (dataplane.AgentLinkALPNs, or

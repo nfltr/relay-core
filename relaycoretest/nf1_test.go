@@ -216,7 +216,7 @@ func TestNF1Disabled(t *testing.T) {
 	}
 }
 
-// TestNF1EndToEnd (nfltr docs/decisions/nf1-rendezvous-2026-11-13.md): an
+// TestNF1EndToEnd: an
 // agent serves a service under a capability address; a client with no
 // credential dials the address and its bytes reach the service; another
 // server's pin, another address's secret and an unknown rid are refused
@@ -362,8 +362,7 @@ func TestNF1CapsAndNotServed(t *testing.T) {
 	}
 }
 
-// TestNF1TwoServersEndToEnd (nfltr docs/decisions/nf1-risks-2026-11-14.md
-// R1-R3): an address holder declaring the address under its own agent is
+// TestNF1TwoServersEndToEnd: an address holder declaring the address under its own agent is
 // refused at its start, with no proof or another key's; two of the owner's
 // agents with one key file both serve it, and it stays served while either
 // is up.

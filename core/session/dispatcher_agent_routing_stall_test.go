@@ -68,8 +68,7 @@ func waitFrame(t *testing.T, ch <-chan *pb.TunnelFrame, txnID, what string) *pb.
 // receive loop: the loop hands the call's frames off, waits no longer than
 // the stall bound, refuses that one call (ResourceExhausted to the source)
 // and goes on to the source's other calls. Before, the 18th frame of the
-// stuck call blocked the loop for good (relay-link-package-2026-10-10.md
-// "F1 fixed", sibling dispatcher_agent_routing.go).
+// stuck call blocked the loop for good (sibling dispatcher_agent_routing.go).
 func TestA2AStuckTargetDoesNotStallSourceLoop(t *testing.T) {
 	d, cancel := newTestDispatcher(t)
 	defer cancel()

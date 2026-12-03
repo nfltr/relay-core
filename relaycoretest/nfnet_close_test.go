@@ -13,7 +13,7 @@ import (
 	"github.com/nfltr/relay/client/nfnet"
 )
 
-// TestRelayedCloseThenExitDeliversTheTail (lane RELAYCLOSE, link
+// TestRelayedCloseThenExitDeliversTheTail (link
 // spec/RelayedClose.tla): an accepted relayed Conn writes, closes and its
 // program exits (its connections to the relay end) once its Close
 // returned; the dialler reads every byte and a clean end. A nil Close is

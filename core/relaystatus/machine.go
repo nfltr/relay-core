@@ -12,9 +12,8 @@ import (
 
 // MachineReason is the reason a provider's typed machine refusal names
 // (revoked, expired past the renewal grace, not enrolled), which every
-// machine refusal answers Unauthenticated / 401 with (relay-server
-// docs/decisions/machine-refusal-reason-2026-11-29.md); false for another
-// error.
+// machine refusal answers Unauthenticated / 401 with, and false for
+// another error.
 func MachineReason(err error) (relayv1.ErrorReason, bool) {
 	switch {
 	case errors.Is(err, identity.ErrMachineRevoked):

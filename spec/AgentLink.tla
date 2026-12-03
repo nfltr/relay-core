@@ -17,7 +17,7 @@ CONSTANTS
     Aborts,    \* the apps may close a session whole (a write or read error)
     EndAck,    \* a side ends cleanly only once the peer acknowledged its half close (finding 2, dataplane.EndAckHeader; FALSE: an older agent or relay)
     OutCap,    \* frames the relay's outbox (SendCh) holds
-    EndDone,   \* a side reports its half close delivered only once the peer's app took it ("done" frame, dataplane.EndDoneHeader; lane ENDGRPC finding 4; FALSE: an older agent or relay)
+    EndDone,   \* a side reports its half close delivered only once the peer's app took it ("done" frame, dataplane.EndDoneHeader; FALSE: an older agent or relay)
     RelayAbort, \* the relay's whole close of a client's session (not an inProcConn's Close) carries TCPData.abort and the agent resets its target (finding 15; FALSE: an older relay or agent: a FIN)
     Mutant     \* "none" or a bug put back (spec/README.md "Mutants")
 
@@ -147,10 +147,9 @@ OwnAbort(p, s) == p = "a" \/ WholeT(p, s) = "abort"
 \* a Write waiting for outbox room holds wmu, and Close waits for it. An
 \* abort ends this side's reader with it ("here"), unless it had learned
 \* an end: a session this side aborted never reads as complete (link's
-\* LinkSession.tla, lane LINKABORT).
+\* LinkSession.tla).
 \* double-abort: a second whole close of a session (handleLocalConn's
-\* VisitorAbort and the pump's read of the reset visitor each sent one;
-\* lane DOUBLEABORT).
+\* VisitorAbort and the pump's read of the reset visitor each sent one).
 Abort(p, s) ==
     /\ st[p][s] = "open" /\ (wfin[p][s] # "whole" \/ (Mutant = "double-abort" /\ p = "r"))
     /\ p = "r" /\ s \in InProc => closing[s] /\ (Mutant # "inproc-enqueue-blocks" \/ pend[p][s] = 0)
@@ -313,7 +312,7 @@ SendAck(p, s) ==
 \* this side's whole close (what is queued is dropped). With EndAck both
 \* halves end the session only once the peer acknowledged this side's;
 \* also an inProcConn closed by its app (close-before-ack: forgotten at
-\* Close, before the ack; lane DOUBLEABORT).
+\* Close, before the ack).
 Finish(p, s) ==
     /\ st[p][s] = "open"
     /\ \/ wfin[p][s] = "whole"
@@ -379,7 +378,7 @@ Down(p) ==
 \* goroutine like the ack. Holds and the session's end stay on the ack.
 \* For a visitor (a relay session not InProc: a plain TCP conn) that is
 \* its kernel's ACK of the FIN (VisitorKernel); report-on-write: the end
-\* passed to the kernel taken for delivered (lane VISITOREND).
+\* passed to the kernel taken for delivered.
 TookEnd(p, s) ==
     /\ rfin[p][s] = "half" /\ why[p][s] = "eof" /\ q[p][s] = 0 /\ wfin[p][s] # "whole"
 TakeEnd(p, s) ==
@@ -518,19 +517,19 @@ AbortTyped ==
     /\ RelayAbort => \A s \in Sess \ InProc : rfin["a"][s] = "whole" => why["a"][s] # "eof"
 
 \* A side learns its half close delivered ("done") only once the peer's
-\* app took every byte it wrote and the end (lane ENDGRPC finding 4: the
+\* app took every byte it wrote and the end (the
 \* relay acked on receipt, the SDK's Close on a gRPC stream returned at
 \* once).
 \* A visitor's took the end only once its kernel acknowledged the FIN
-\* (lane VISITOREND, mutant report-on-write).
+\* (mutant report-on-write).
 DoneTruth ==
     \A p \in P, s \in Sess : ed[p][s].done =>
         /\ ed[Peer(p)][s].took
         /\ rcv[Peer(p)][s] = finAt[p][s]
         /\ p = "a" /\ s \notin InProc => ed["r"][s].k = "acked"
 
-\* A side sends one end of a session: its whole close (abort) at most once
-\* (lane DOUBLEABORT). The frames still on the way are what TLC sees: two
+\* A side sends one end of a session: its whole close (abort) at most once.
+\* The frames still on the way are what TLC sees: two
 \* in flight at once is a reachable state of any double send.
 EndFrames(p, s) == SelectSeq(ch[p], LAMBDA f : f.s = s /\ f.t \in {"whole", "abort"})
 OneEnd == \A p \in P, s \in Sess : Len(EndFrames(p, s)) <= 1

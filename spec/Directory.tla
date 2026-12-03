@@ -10,21 +10,20 @@
 (* is past its Seq (finding 13); a session's end deletes the record only   *)
 (* while it names that session. Every store call is atomic; a renewal's   *)
 (* reads (the record, the Seq counter) and its write are one store step    *)
-(* (Cache.SetAddIf: relay-server findings 2 and 3, relay-core finding 38), *)
+(* (Cache.SetAddIf: the relay server findings 2 and 3, relay-core finding 38), *)
 (* as is a session's end (Cache.DelIf, finding 47). A claim's write is     *)
 (* conditional too (never over a newer session's record); here a claim's  *)
-(* Seq and write are one step, so it always writes: relay-server           *)
+(* Seq and write are one step, so it always writes: the relay server           *)
 (* Replicas.tla splits them (ClaimIncr, ClaimSet). A record may lapse (its *)
 (* TTL past a late renewal) and, with Loss, the store may restart empty    *)
-(* once, losing the counters too (relay-server finding R7).                *)
+(* once, losing the counters too.                *)
 (* The dispatcher's record ("d") declares a service under an nf1           *)
 (* rendezvous id, so its write also adds the agent to that id's index set  *)
 (* (idx) and its own delete removes it, in the same store step             *)
 (* (Cache.SetAdd, Cache.DelIf); a read prunes a member whose record is     *)
 (* gone, in one step too (Prune: DelIf on no record). Another agent's      *)
 (* membership is another member of the set, which no step of this agent   *)
-(* touches, so one agent is enough (nfltr docs/decisions/                  *)
-(* nf1-index-atomic-2026-11-14.md).                                        *)
+(* touches, so one agent is enough.                                        *)
 (*                                                                          *)
 (* The core/directory test TestDirectoryModelWalks replays walks of this   *)
 (* module (scripts/spec.sh walks, spec/testdata/directory-walks.ndjson)    *)
@@ -167,8 +166,8 @@ End(i) == Mutant # "delete-get-del" /\ EndWith(i, rec[sess[i].key]) /\ UNCHANGED
 
 \* The code before its fixes, each a store step split in two: mutant
 \* "renew-get-set" is PutSession's renew as a GET and later a SET (finding
-\* 38, relay-server finding 3): another pod's claim lands between the two;
-\* "delete-get-del" is DeleteSession's GET then DEL (relay-server finding
+\* 38): another pod's claim lands between the two;
+\* "delete-get-del" is DeleteSession's GET then DEL (the relay server finding
 \* 1b, finding 47).
 Read(i, op) ==
     /\ sess[i].st # "end" /\ (op = "renew" => sess[i].st = "live")

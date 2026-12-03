@@ -44,7 +44,7 @@ func (g *claimGate) ClaimSession(ctx context.Context, agentID string, s director
 // TestConnectTCPReconnectKeepsNewSessionRecord: an agent reconnects to the
 // same replica; its old stream ends after the new one claimed the record
 // and before it registered. The old stream's deferred delete leaves the
-// new session's record (relay-server spec/README.md finding 1: other
+// new session's record (other
 // replicas answered "agent offline" until the new session's renewal).
 func TestConnectTCPReconnectKeepsNewSessionRecord(t *testing.T) {
 	viper.Set("pod_ip.env_var", "TEST_POD_IP")

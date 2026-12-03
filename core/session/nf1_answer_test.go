@@ -27,7 +27,7 @@ func (answerLeg) Answers() bool                    { return true }
 // An nf1 open's agent gone before it answered (its leg's link refusal)
 // answers not served, as an unknown address does; the agent's own
 // refusal passes on (spec/NF1Claim.tla Answer, OneAnswer, mutant
-// lost-answer; lane PIPERESET2: TestNF1CapsAndNotServed read "relay
+// lost-answer; TestNF1CapsAndNotServed read "relay
 // unreachable"). The leg keeps every end method the joint uses.
 func TestNF1LegAnswersNotServedWhenTheAgentLeft(t *testing.T) {
 	var _ nativeLeg = (*link.Session)(nil)

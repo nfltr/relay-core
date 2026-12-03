@@ -47,7 +47,7 @@ type Core struct {
 	// HoldMissesUntil and MissHold: a held open (Target.Hold) of an offline
 	// agent that starts before HoldMissesUntil waits up to MissHold for the
 	// agent, not the usual 500 ms. A process that took the listening socket
-	// while the one before it still holds the agents sets them (relay-server
+	// while the one before it still holds the agents sets them (the relay server
 	// spec/Handover.tla, the new process's miss hold: H > G + B). Zero: off.
 	// Open's own routing bound (5 s) bounds it too.
 	HoldMissesUntil time.Time

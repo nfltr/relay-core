@@ -5,8 +5,8 @@ package metrics
 
 import "github.com/prometheus/client_golang/prometheus"
 
-// nf1 addresses served with no account (core/nf1anon; nfltr
-// docs/decisions/nf1-anon-2026-11-16.md): counts and bytes by bounded
+// nf1 addresses served with no account (core/nf1anon):
+// counts and bytes by bounded
 // reasons, never by agent or source (an anonymous agent id is a fresh
 // address's).
 

@@ -7,14 +7,14 @@
 # (line for line, in any order) api/<that tag>.txt, the API changes this
 # release makes on purpose (no file: none). UPDATE=1 writes the file from
 # the report instead. No v* tag before HEAD (a clone without the tags, a
-# shallow one) fails: passing would compare nothing (lane APITAGS).
+# shallow one) fails: passing would compare nothing.
 set -eu
 APIDIFF=golang.org/x/exp/cmd/apidiff@v0.0.0-20260908205506-85c1c2202aba
 root=$(git rev-parse --show-toplevel)
 cd "$root"
 if [ "$(git rev-parse --is-shallow-repository)" = false ] && ! git rev-parse -q --verify HEAD^ >/dev/null; then
 	# The repository's root commit (its history was re-published as one
-	# commit, lane RPCRENAME): its first release, nothing before it.
+	# commit): its first release, nothing before it.
 	echo "check-api: HEAD is the root commit: the first release, nothing to compare"
 	exit 0
 fi
