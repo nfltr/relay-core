@@ -21,7 +21,9 @@ dial not admitted gets `session.AcrossRefusedMsg`
 (`TestAcrossOneRefusal`). The session is metered to its dialer
 (`Opened.Payer`, `Dispatcher.OpenPayerMeter`) and `Core.RecheckAcross`
 ends the sessions a revoke no longer grants
-(`TestRecheckAcrossCutsARevokedSession`). Without a `CrossPolicy` (this
+(`TestRecheckAcrossCutsARevokedSession`). A session a replica forwards
+carries the organisation (`TCPEndpoint.Org`), and the serving replica's
+re-check is `ReachAcross` (`TestServingReplicaRechecksAcross`). Without a `CrossPolicy` (this
 module's own composition) every other account is refused, as before. No
 exported API removed or changed.
 

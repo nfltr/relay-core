@@ -47,11 +47,18 @@ func (d *TCPDispatcher) recheck(ep TCPEndpoint) error {
 	if d.reach == nil {
 		return dataplane.Refusal(relayv1.ErrorReason_ERROR_REASON_AGENT_NOT_FOUND, "agent not found")
 	}
-	switch ok, err := d.reach(ep.Caller, ep.AgentID, Dial); {
+	reach, refused := func() (bool, error) { return d.reach(ep.Caller, ep.AgentID, Dial) }, "agent not found"
+	if ep.Org != "" && d.reachAcross != nil {
+		// A dial that names an organisation: this replica's own status
+		// copy decides (Reach.tla XAdmit at r), and it refuses as the
+		// opening replica does (OneRefusal).
+		reach, refused = func() (bool, error) { return d.reachAcross(ep.Caller, ep.AgentID, ep.Org) }, AcrossRefusedMsg
+	}
+	switch ok, err := reach(); {
 	case err != nil:
 		return dataplane.Refusal(relayv1.ErrorReason_ERROR_REASON_DIRECTORY_UNAVAILABLE, "the relay's directory is unavailable")
 	case !ok:
-		return dataplane.Refusal(relayv1.ErrorReason_ERROR_REASON_AGENT_NOT_FOUND, "agent not found")
+		return dataplane.Refusal(relayv1.ErrorReason_ERROR_REASON_AGENT_NOT_FOUND, refused)
 	}
 	return nil
 }

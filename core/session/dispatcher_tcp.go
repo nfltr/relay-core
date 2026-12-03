@@ -107,6 +107,9 @@ type TCPEndpoint struct {
 	// opened (a share's or a public E2EE host's visitor), which its share
 	// or the agent authorizes.
 	Caller identity.Principal
+	// Org, with Caller, is the organisation the open names
+	// (Target.Org): the serving replica's re-check is ReachAcross.
+	Org string
 	// NF1, on an open of a capability address (an nf1 open), is its rid:
 	// only a stream whose connection declared it takes the session
 	// (spec/NF1Claim.tla Routes).
@@ -204,6 +207,8 @@ type TCPDispatcher struct {
 	// reach is the dispatcher's Reach (ServeLinkTCP's re-check); set by
 	// WireTCP. Unset, a session with a caller is refused (fail closed).
 	reach func(p identity.Principal, agentID string, a Action) (bool, error)
+	// reachAcross is the dispatcher's ReachAcross (WireTCP).
+	reachAcross func(p identity.Principal, agentID, org string) (bool, error)
 	// nf1Hosts are nf1.hosts (Config.NF1Hosts): a primary stream's
 	// declared rids count with their proof for one of them.
 	nf1Hosts []string

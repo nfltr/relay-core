@@ -6,4 +6,5 @@ Compatible changes:
 - ./core/session.CrossPolicy: added
 - ./core/session.Dispatcher.Cross: added
 - ./core/session.Opened.Payer: added
+- ./core/session.TCPEndpoint.Org: added
 - ./core/session.Target.Org: added

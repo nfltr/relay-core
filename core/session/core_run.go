@@ -68,6 +68,7 @@ func (c *Core) WireTCP(ctx context.Context, logger *slog.Logger, grace time.Dura
 		SourceMax: viper.GetInt("security.conn_limit.account_source_max"), SourceRate: viper.GetFloat64("security.conn_limit.account_source_rate"), SourceBurst: viper.GetInt("security.conn_limit.account_source_burst"),
 	})
 	t.reach = d.Reach
+	t.reachAcross = d.ReachAcross
 	t.nf1Hosts = d.Config.NF1Hosts
 	d.TCPDispatcher = t
 	d.tcpAgents.Store(t)
