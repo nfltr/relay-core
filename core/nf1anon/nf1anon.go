@@ -1,8 +1,7 @@
 // Copyright 2026 nfltr
 // SPDX-License-Identifier: Apache-2.0
 
-// Package nf1anon is an nf1 address served with no account (nfltr
-// docs/decisions/nf1-anon-2026-11-16.md, spec/NF1Anon.tla): an agent that
+// Package nf1anon is an nf1 address served with no account (spec/NF1Anon.tla): an agent that
 // connects with no credential and declares only capability addresses,
 // each with its registration proof, is an anonymous principal (provider
 // Provider, no owner, agent id AgentID(rid), NotAfter its lifetime). Only

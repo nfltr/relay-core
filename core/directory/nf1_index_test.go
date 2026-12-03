@@ -12,8 +12,7 @@ import (
 	"github.com/spf13/viper"
 )
 
-// TestNF1AgentsIndex: the rendezvous index (nfltr
-// docs/decisions/nf1-rendezvous-2026-11-13.md section 1) follows the
+// TestNF1AgentsIndex: the rendezvous index follows the
 // records whatever their account: a claim adds, a delete removes, a member
 // whose record is gone is pruned when read, one whose record no longer
 // declares the rid is skipped, and a store that lost the index gets it back

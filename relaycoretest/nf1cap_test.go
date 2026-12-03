@@ -58,8 +58,7 @@ func isRelayCap(err error) bool {
 		strings.Contains(err.Error(), nf1cap.Msg))
 }
 
-// TestNF1RelayCap (nfltr docs/decisions/nf1-relay-cap-2026-11-25.md;
-// spec/NF1Cap.tla CapBounded, TypedFailure, Open): an account's address
+// TestNF1RelayCap (spec/NF1Cap.tla CapBounded, TypedFailure, Open): an account's address
 // whose agent sets a 64 KiB cap; a client with no account relaying 1 MiB
 // is cut with ERROR_REASON_LIMIT_EXCEEDED having carried less than the
 // cap, its next open is refused with the cap's message, and a new address

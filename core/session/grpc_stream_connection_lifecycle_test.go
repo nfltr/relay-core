@@ -581,7 +581,7 @@ func TestConnectHTTP_ConsumerUnsubscribeError(t *testing.T) {
 // wantUnauthenticatedReason: a stream with no principal (no credential,
 // and the relay serves none with no account) is refused with the typed
 // reason ERROR_REASON_UNAUTHENTICATED, so a client reports auth, not a
-// reset (lane SENDFIX).
+// reset.
 func wantUnauthenticatedReason(t *testing.T, err error) {
 	t.Helper()
 	st, _ := status.FromError(err)

@@ -14,7 +14,7 @@
 # once into ${SEMGREP_RULES_CACHE} (Semgrep Rules License v1.0: used, not
 # redistributed, so not checked in); the scan runs with --network none and
 # --metrics=off. Needs docker: without a docker command it fails (it
-# passed, checking nothing: lane APITAGS). SEMGREP_JSON (read this
+# passed, checking nothing). SEMGREP_JSON (read this
 # saved report instead of running the tool) is for reuse of one run. ~2 min. -j 1: semgrep's taint
 # fixpoint limit is process CPU time, so more jobs cut functions short and drop
 # their findings depending on load (scripts/sast-baseline.py fails on any cut).

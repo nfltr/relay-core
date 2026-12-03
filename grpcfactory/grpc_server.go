@@ -193,7 +193,7 @@ func NewGRPCServer(logger *slog.Logger, opts ...GRPCServerOption) *grpc.Server {
 	// A connection that has not finished its TLS handshake and HTTP/2
 	// preface by then is closed: grpc-go's 120 s default let a stalled-
 	// handshake flood hold about 32 KiB a connection until the relay ran
-	// out of memory (relay-flood-hardening-2026-11-05).
+	// out of memory.
 	if d := viper.GetDuration("grpc.connection_timeout"); d > 0 {
 		grpcOpts = append(grpcOpts, grpc.ConnectionTimeout(d))
 	}

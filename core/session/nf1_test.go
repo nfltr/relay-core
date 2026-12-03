@@ -39,8 +39,7 @@ func nf1Inventory(t *testing.T) directory.IPInventory {
 	return inv
 }
 
-// TestNF1DeclarationProof (R1, R5 in nfltr
-// docs/decisions/nf1-risks-2026-11-14.md; spec/NF1Claim.tla Accepts): a
+// TestNF1DeclarationProof (spec/NF1Claim.tla Accepts): a
 // declaration of a capability address is taken only with its server key's
 // registration proof for one of the relay's nf1.hosts; without one, with
 // another key's, one for another relay, on a relay with no nf1.hosts or
@@ -136,8 +135,7 @@ func TestNF1DeclarationProof(t *testing.T) {
 		t.Errorf("serving %v (%v), want only the owner", got, err)
 	}
 
-	// A udp service's address: the same check (nfltr
-	// docs/decisions/nf1-udp-2026-11-14.md).
+	// A udp service's address: the same check (.
 	decl = agentservices.Format([]agentservices.Decl{{Name: "clip", Kind: agentservices.UDP, E2EE: agentservices.E2EEOn, NF1: rid}})
 	if _, err := declaredServices(ctx(), hosts); status.Code(err) != codes.InvalidArgument {
 		t.Errorf("a udp address without its proof: %v, want InvalidArgument", err)

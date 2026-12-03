@@ -292,7 +292,7 @@ func (a *Authenticator) Hold(ctx context.Context, p Principal) *Held {
 // Revoke ends the connections of the credential key names (Key) and drops
 // its cached answers (and only its), so it is asked of its provider again.
 // An authentication that read the provider before it is neither cached nor
-// held (relay-server spec/README.md finding 5).
+// held.
 func (a *Authenticator) Revoke(key string) int { return a.RevokeCause(key, ErrRevoked) }
 
 // RevokeCause is Revoke with the cause the connections end with (Ended):

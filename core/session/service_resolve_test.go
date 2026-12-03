@@ -353,8 +353,7 @@ func TestPresenceUpReadsCurrentHealth(t *testing.T) {
 	}
 }
 
-// TestResolveDatagramTarget (nfltr docs/decisions/nf1-udp-2026-11-14.md
-// section 2): a udp service's session target (dns+udp) routes to the
+// TestResolveDatagramTarget: a udp service's session target (dns+udp) routes to the
 // instances publishing that name as udp, by name or by the agent's ref; a
 // name alone is its stream service; an agent without the udp service
 // answers UNKNOWN_SERVICE.

@@ -18,8 +18,8 @@ import (
 // by listening on port 0 and closing the listener: any process may take the
 // freed port at once, and the dial meant to be refused reaches a stranger.
 // Hold the port instead: dial a listener of the test's own and use the
-// connection's local port while the connection lasts (relay-server's
-// tcprig.RefusedAddr). The same guard is in nfltr and relay-server.
+// connection's local port while the connection lasts (the relay server's
+// tcprig.RefusedAddr). The same guard is in nfltr and the relay server.
 func TestNoProbedRefusedPort(t *testing.T) {
 	var hits []string
 	err := filepath.WalkDir("../..", func(p string, d fs.DirEntry, err error) error {

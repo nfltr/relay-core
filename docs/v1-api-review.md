@@ -1,13 +1,13 @@
 # relay-core v1 API review
 
-Lane RCAPI, 2026-11-20, on relay-core main `4bee3c6` (v0.17.0 the latest
+2026-11-20, on relay-core main `4bee3c6` (v0.17.0 the latest
 tag). The rung above relay's review (github.com/nfltr/relay
-`docs/v1-api-review.md`, lane RELAYAPI) and link's (github.com/nfltr/link
+`docs/v1-api-review.md`) and link's (github.com/nfltr/link
 `docs/v1-api-review.md`), by the same method: every exported identifier of
 the module's public packages (not `internal/`, `cmd/`, `examples/`), with
 the questions
 
-- does a consumer need it (relay-server, nfltr, hosted, send, pipe at
+- does a consumer need it (the relay server, nfltr, hosted, send, pipe at
   their mains; another package of this module counts as "module", the
   identifier's own package does not),
 - is it named well and do its docs name only what exists,
@@ -21,7 +21,7 @@ consumer; one of them a config key nothing read), 53 doc references to
 names that do not exist fixed (the guard `TestDocsNameNoGhosts` found 51), 7
 concurrency statements added, `api/v0.18.0.txt` recorded (next release
 **v0.19.0**: promote r30 took v0.18.0), 0 wire changes. **No consumer changes**: `go vet` of every
-package that imports relay-core in relay-server (27), nfltr (12), hosted
+package that imports relay-core in the relay server (27), nfltr (12), hosted
 (2), send (1) and pipe (1) passes against this branch (`replace` in a
 copy of each go.mod, `-modfile`). Proposed, not made: the metric names'
 two schemes and the config keys' spelling (below: "renames now or
@@ -35,12 +35,12 @@ would touch.
   package-level name, method or field) with relay-core as the prefix, over
   every package and test of each consumer, loaded against this checkout
   (`replace github.com/nfltr/relay-core => <clone>` in a copy of the
-  consumer's go.mod, `-mod=mod -modfile=`): relay-server `ae08825`, nfltr
+  consumer's go.mod, `-mod=mod -modfile=`): the relay server's `ae08825`, nfltr
   `57786a6`, hosted `89ec44a`, send `2b53180`, pipe `c770462` (all pin
   v0.17.0). An implicit use through an interface does not count (see
   "Kept").
 - Reachability: `deadcode` (x/tools v0.51.0) over every `main` package of
-  relay-core, relay-server, hosted and nfltr (send and pipe link relay-core
+  relay-core, the relay server, hosted and nfltr (send and pipe link relay-core
   only in tests, through `relaycoretest`); a function is dead when every
   binary that links its package leaves it unreached. 27 are, 11 of them
   test doubles or helpers consumers' tests call (`NewNoOpInventory`,
@@ -52,13 +52,9 @@ would touch.
 |---|---|---|---|
 | 1286 | 718 | 291 | 277 |
 
-relay-server uses 711 names across 31 packages; nfltr 24 (`core/identity`,
+The relay server uses 711 names across 31 packages; nfltr 24 (`core/identity`,
 `keyfile`, `platform/filewatch`, `tlsconfig`); hosted 3 (`core/identity`);
-send and pipe 5 each (`relaycoretest`). The tables and tools are in the
-lane's evidence (`~/nfltr-evidence/rcapi-2026-11-20/`: `class.tsv`, one
-row per name with its class and in-module users; `*.uses`;
-`deadall.txt`; `flags.txt`; `metrics.tsv`; the scanners `scan/` and
-`metricscan/`).
+send and pipe 5 each (`relaycoretest`).
 
 ## Findings by kind
 
@@ -82,11 +78,11 @@ row per name with its class and in-module users; `*.uses`;
 |---|---|---|
 | `compose.MergeListeners` | no caller anywhere (the service child it was for listens through `Listen`) | none |
 | `frontend/http.GetAPIType` | test only; the ingress reads `--http.api_type_prefixes` once (`apiType`) | none |
-| `keyfile.KeyListResponse` | no caller (the key list is served by relay-server's API) | none |
+| `keyfile.KeyListResponse` | no caller (the key list is served by the relay server's API) | none |
 | `platform/util.NewLogger` | test only | none |
 | `platform/util.ProtoToTunnelFrame` (and its test seam `protoMarshal`) | test only; callers marshal and use `BytesToTunnelFrame` | none |
 | `core/session/sessiontest.SetSessionStall` | no caller | none |
-| `platform/config.GitOpsExec`, config key `gitops.type` | registered, never read (an orchestration leftover); no deploy sets it (nfltr `deploy/`, `helm/`, relay-server, hosted) | none: a relay started with `--gitops.type` now refuses the flag |
+| `platform/config.GitOpsExec`, config key `gitops.type` | registered, never read (an orchestration leftover); no deploy sets it (nfltr `deploy/`, `helm/`, the relay server, hosted) | none: a relay started with `--gitops.type` now refuses the flag |
 
 ### Docs naming what does not exist (53, fixed)
 
@@ -106,7 +102,7 @@ messages), `wsCloseCode` (the codes 4003, 4004, 4009, 1013, 1011),
 `refuseAttached`, `openService`, `serviceE2EE`
 (`agentservices.Decl.E2EE`), `internalAgentLoopbackAgentSide`
 (`InternalAgentLoopback.AgentSide`); and names that no longer exist in
-this module: `linkPodDialer` and `peerUnreachableFor` (relay-server
+this module: `linkPodDialer` and `peerUnreachableFor` (the relay server
 `core/replicas` since the replica link moved), `dialPeerStream`,
 `authorizeRelayTunnelCaller`, `sendGRPCHeartbeats`,
 `relayRequestsToAgent`, `serveNF1Session`, `agentPrincipal`, "iter-61
@@ -176,7 +172,7 @@ used API's documented use needs it):
    `ConfigureRenew`, `OpenMeter`, `UnmovedStreams`, `Core.RoutedAgents`,
    `StopGRPC`, and `DispatcherConfig`'s `AdminMessage`, `E2EEDefault`,
    `E2EEPolicy`, `NF1Hosts`): not changed, because "no use by type" is not
-   "no use" here. relay-server calls `UpdateAgentLabels` through an
+   "no use" here. The relay server calls `UpdateAgentLabels` through an
    interface of its own (`relayserver/relay_agent.go`), and its
    `relaytest/idle_test.go` names `(*Dispatcher).RunStaleAgentReaper` by
    string in its idle-goroutine table; unexporting either breaks it
@@ -184,8 +180,8 @@ used API's documented use needs it):
    interface and string uses before it moves.
 3. **Product keys in the core's config**: `security.google.*`,
    `security.sql.*`, `security.users.*`, `security.session.*`,
-   `mailbox.service`, `ui.dev_dir` are read by relay-server (the hosted
-   product), never by relay-core. Done in lane RCNAMES: relay-server
+   `mailbox.service`, `ui.dev_dir` are read by the relay server (the hosted
+   product), never by relay-core. Done: the relay server
    registers them (below, "Decided").
 
 ## Surface: config keys and metric names (renames now or never)
@@ -194,7 +190,7 @@ used API's documented use needs it):
 
 Registered by `platform/config.SetDefaultFlags`; set by flags, the
 environment and the runtime config file. Every key is read by relay-core,
-relay-server, hosted or nfltr (a scan of the key literals; `gitops.type`
+The relay server, hosted or nfltr (a scan of the key literals; `gitops.type`
 was the one none read).
 
 | prefix | keys | names |
@@ -238,8 +234,8 @@ Spelling the owner may want fixed before v1 (the `enable` one is
 decided and done, "Decided" below; the rest not changed: each rename
 touches nfltr `deploy/relay-settings.yaml` (both deploy shapes render
 from it, `make check-relay-settings`), the rendered `start.sh` and Helm
-values, relay-server's `selfhost` and
-`relaytest` env, hosted's `deploy/` and `helm/`, and every operator's own
+values, the relay server's `selfhost` and
+`relaytest` env, the hosted product's `deploy/` and `helm/`, and every operator's own
 config; a v1 that keeps them keeps them for v1.x):
 
 - `enable` and `enabled` both mean on: `http.server.enable`,
@@ -276,7 +272,7 @@ round. What names them today:
   `smoke-test-helm-services.sh`, `smoke-test-client-generation.sh`,
   `smoke-replica-link-cross-version.sh`, `relay-capacity-kind.sh`, and the
   blog post `web/blog/relay-metrics-locally-through-nfltr.md`.
-- relay-server: `internal/adapters/inbound/relay` (8 files), the
+- The relay server: `internal/adapters/inbound/relay` (8 files), the
   `relaytest` suites that read metrics (`usage_test.go`,
   `service_connected_test.go`, `nf1anon_test.go`,
   `metrics_labels_test.go`, `datagram_test.go`,
@@ -292,7 +288,7 @@ round. What names them today:
 Label values are surface too (`connlimit.Reason*`, `metrics.Path*`,
 `Serves*`, `Transfer*`): frozen with the names.
 
-### Decided (lead, owner-delegated, lane RCNAMES 2026-11-20)
+### Decided (2026-11-20)
 
 Hard cuts, no aliases (CHANGELOG "Changed: config keys and metric names
 settled for v1"):
@@ -303,9 +299,9 @@ settled for v1"):
    `TestMetricNamesHaveOnePrefix` (`internal/repocheck`: every prometheus
    `*Opts` and `NewDesc` name in the module's code).
 2. One boolean form: the 12 `*.enable` keys are `*.enabled` (9 here, 3
-   with the product keys in relay-server); `config.CheckRenamed` refuses
+   with the product keys in the relay server); `config.CheckRenamed` refuses
    an old env name still set. Guard `TestKeysOneSpelling`.
-3. The 23 product keys are registered by relay-server. Guard
+3. The 23 product keys are registered by the relay server. Guard
    `TestKeysOneSpelling`.
 
 Not decided, kept: the run-together words and the `rpc.*` prefix above.
@@ -319,7 +315,7 @@ v0.19.0:
 - nfltr: `docs/reference/config.md` lists `gitops.type` (generated from
   the vendored source); `make docs-generate` in the bump drops its row,
   else `TestConfigReferenceDocIsCurrent` (`cmd/tools/docs-ref`) fails.
-- relay-server: `spec/README.md`'s `Tick` row names
+- The relay server: `spec/README.md`'s `Tick` row names
   `grpcauth.CredentialEndedStatus`, now unexported: name the answer
   (Unauthenticated "credential expired") in that bump. Prose only; no
   build or test reads it.
@@ -336,9 +332,8 @@ v0.19.0:
 
 `api/v0.18.0.txt` lists every change since v0.18.0 (promote r30, which
 shipped `PathBlob` and `ServesHTTP` removed, `DialHTTP` and `HTTPRoute`
-added): this lane's 28 removals and RCNAMES' `config.CheckRenamed`
-(re-recorded by lane R31PREP on the r31 stack). Names are removed, so
-the release is a minor: **v0.19.0**. No consumer at its main names a removed one; relay-server's
+added): this review's 28 removals and `config.CheckRenamed`. Names are removed, so
+the release is a minor: **v0.19.0**. No consumer at its main names a removed one; the relay server's
 `go test ./relaytest/` passes against this branch (the downstream check).
 
 ## What "v1 compatible" will mean for relay-core
@@ -347,5 +342,5 @@ the release is a minor: **v0.19.0**. No consumer at its main names a removed one
 |---|---|---|
 | Go API of the public packages | Go 1 compatibility: no exported name removed or changed in v1.x | `make check-api`, `TestDocsNameNoGhosts`, `TestPublicPackagesAreDocumented` |
 | config keys | names and meanings frozen; new keys additive; a removed key is refused, never ignored | `platform/config` tests; nfltr `make check-relay-settings` |
-| metric names and label values | frozen; new series additive | relay-server's `relaytest` metric assertions |
+| metric names and label values | frozen; new series additive | The relay server's `relaytest` metric assertions |
 | the wire (agent link, HTTP headers, `/connect`) | relay's `proto` and link's WIRE.md | those repositories' guards; the cross-version smokes |

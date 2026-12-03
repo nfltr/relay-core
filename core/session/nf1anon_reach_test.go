@@ -11,8 +11,7 @@ import (
 	"github.com/nfltr/relay/client/rpcclient"
 )
 
-// TestNF1AnonNoOtherRoute (nfltr docs/decisions/nf1-anon-2026-11-16.md
-// section 2, spec/NF1Anon.tla mutant keyed-route): an agent with no
+// TestNF1AnonNoOtherRoute (spec/NF1Anon.tla mutant keyed-route): an agent with no
 // account is reached by no keyed route, listing or A2A call, and reaches
 // nothing, whoever asks, in the DEV ONLY single tenant too: only an nf1
 // open (which asks no Reach) reaches it.

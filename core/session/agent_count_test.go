@@ -34,8 +34,7 @@ func TestCountAgentsCountsEveryConnectedAgent(t *testing.T) {
 	}
 }
 
-// TestServesOfUDP: a udp service is its own serves value (nfltr
-// docs/decisions/nf1-udp-2026-11-14.md), alone or beside the others.
+// TestServesOfUDP: a udp service is its own serves value, alone or beside the others.
 func TestServesOfUDP(t *testing.T) {
 	udp := agentservices.Decl{Name: "dns", Kind: agentservices.UDP}
 	for _, tc := range []struct {

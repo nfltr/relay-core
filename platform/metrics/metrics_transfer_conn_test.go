@@ -121,7 +121,7 @@ func (c *endConn) CloseWriteSync() error { c.synced = true; return nil }
 func (c *endConn) HoldEndAck()           { c.held = true }
 func (c *endConn) AckEnd()               { c.acked = true }
 
-// TestCountConnPassesTheEndHandshake (lane RELAYCLOSE): a counted link
+// TestCountConnPassesTheEndHandshake: a counted link
 // session keeps its end handshake, so peerlink.Join holds its ENDACK and
 // waits for the far end's through it (link FeatureEndAck); a counted
 // plain conn gets none (Join closes its writes, as before).
@@ -162,7 +162,7 @@ func (c *receiptConn) CloseWriteSyncReceived(received func()) error {
 	return nil
 }
 
-// TestCountConnPassesTheReceipt (lane ENDACKTRUTH): a counted link session
+// TestCountConnPassesTheReceipt: a counted link session
 // keeps CloseWriteSyncReceived, so a peerlink.Join onto it ends its hold
 // at the next hop's receipt (link spec/HopHold.tla, mutant hold-until-ack);
 // a counted session without one claims none.

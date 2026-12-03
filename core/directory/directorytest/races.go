@@ -5,8 +5,7 @@
 // implementations: the index sets beside the records (the nf1 rendezvous
 // index, the service and active sets) stay consistent with the records
 // under concurrent claims, deletes and read-side prunes, and the record
-// names the newest session under concurrent claims and renewals (nfltr
-// docs/decisions/nf1-index-atomic-2026-11-14.md; relay-core
+// names the newest session under concurrent claims and renewals (relay-core
 // spec/Directory.tla IndexComplete, DeleteOwn). Run it with -race.
 package directorytest
 
@@ -129,7 +128,7 @@ func RunIndexRaces(t *testing.T, newCache func(t *testing.T) directory.Cache) {
 	})
 
 	// The record names the newest session after its renewal and its next
-	// claim race (relay-server spec/README.md finding 3; spec/Directory.tla
+	// claim race (spec/Directory.tla
 	// NoResurrect, mutant renew-get-set): the renewal's check and write are
 	// one store step.
 	t.Run("renewal races the next claim", func(t *testing.T) {
@@ -147,8 +146,8 @@ func RunIndexRaces(t *testing.T, newCache func(t *testing.T) directory.Cache) {
 		}
 	})
 
-	// Two claims of one agent racing leave the newer one's record
-	// (relay-server spec/README.md finding 2): a claim never writes over a
+	// Two claims of one agent racing leave the newer one's record:
+	// a claim never writes over a
 	// newer session's record.
 	t.Run("two claims race", func(t *testing.T) {
 		_, inv := open(t)

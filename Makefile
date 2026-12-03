@@ -84,7 +84,7 @@ check-no-legacy-name:
 # Budget: measured + 5 % (2026-10-28: 20,521,120 bytes, the core linking the
 # frontends it attaches: connect, http, sni); lowered when a cut shrinks it,
 # raised only with the reason in CHANGELOG.md (2026-11-21: 21,710,000, the
-# PROXY protocol reader, lane SCALE-LB).
+# PROXY protocol reader).
 CORE_SIZE_BUDGET_BYTES ?= 21750000
 check-binary-size:
 	CORE_SIZE_BUDGET_BYTES=$(CORE_SIZE_BUDGET_BYTES) ./scripts/check-binary-size.sh
@@ -197,7 +197,7 @@ check-spec-drift:
 	./scripts/check-spec-drift.sh ci
 
 # check-meta: what scripts/pre-push runs on every push of main, a tag or a
-# land/* branch, at the pushed commit (lane SHIFTLEFT2): spec drift over
+# land/* branch, at the pushed commit: spec drift over
 # META_RANGE=A..B (empty: only the code maps), so a drift finding is a
 # push's, never first the train's.
 .PHONY: check-meta

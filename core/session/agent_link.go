@@ -201,7 +201,7 @@ func (d *TCPDispatcher) AgentLinkQUIC(pc net.PacketConn, tc *tls.Config) (serve 
 		return nil, errors.New("agent link: QUIC needs the gRPC port's data plane")
 	}
 	// A source over its packet rate is dropped before QUIC parses its
-	// datagrams (relay-flood-hardening-2026-11-05 in nfltr, DDOS2).
+	// datagrams.
 	pc = connlimit.WrapPacketConn(pc, connlimit.PacketConfig{
 		Listener:       "quic",
 		Rate:           viper.GetFloat64("security.conn_limit.per_ip_packet_rate"),

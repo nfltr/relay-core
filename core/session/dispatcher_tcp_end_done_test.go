@@ -99,7 +99,7 @@ func isDone(f *pb.TCPData) bool {
 // close delivered (EndDoneFrame) only once its client's far end took it
 // (the client session's CloseWriteSync returned nil), never at the
 // relay's own read of it; a client that cannot take it gets no report
-// (lane ENDGRPC finding 4; spec/AgentLink.tla DoneTruth).
+// (spec/AgentLink.tla DoneTruth).
 func TestTCPTunnelEndDoneAfterOnward(t *testing.T) {
 	for _, delivered := range []bool{true, false} {
 		a := endDoneStream()

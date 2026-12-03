@@ -13,8 +13,8 @@ import (
 	"github.com/nfltr/link/peerlink"
 )
 
-// A relayed re-attach (spec/Takeover.tla Reattach, ReattachReachesHolder;
-// lane DRAINROUTE): a client whose direct path to an agent died re-attaches
+// A relayed re-attach (spec/Takeover.tla Reattach, ReattachReachesHolder):
+// a client whose direct path to an agent died re-attaches
 // its session through the relay, on the agent's reserved service, with a
 // path OPEN (link pathswitch WIRE.md). Only the agent process that holds
 // the session takes it; any other answers ABORT, which ends the session.

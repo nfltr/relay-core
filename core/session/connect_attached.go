@@ -13,8 +13,7 @@ import (
 	"google.golang.org/grpc/metadata"
 )
 
-// An agent with several relays holds one link to each (nfltr
-// docs/decisions/relay-failover-2026-11-08.md, spec/Failover.tla). Each of
+// An agent with several relays holds one link to each (spec/Failover.tla). Each of
 // its connects names the relays it already holds links to
 // (agentwire.AgentRelaysKey); an endpoint of a named relay refuses before
 // it claims anything, so the agent never holds two links to one relay and

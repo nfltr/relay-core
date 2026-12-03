@@ -25,8 +25,7 @@ func (h hooked) Authenticate(ctx context.Context, c Credential) (Principal, erro
 }
 
 // TestRevocationDuringAuthenticate: a revocation that lands after
-// Authenticate read the provider (spec/README.md finding 5 in
-// nfltr/relay-server) or after it returned, before the hold, cuts the
+// Authenticate read the provider or after it returned, before the hold, cuts the
 // connection at Hold and leaves no cached answer: the key's next
 // connection is asked of the provider again, which refuses it.
 func TestRevocationDuringAuthenticate(t *testing.T) {
@@ -95,7 +94,7 @@ func TestRevocationKeepsOtherKeysAndLaterReads(t *testing.T) {
 // TestRevocationObservedLeavesNoCachedAnswer: whoever sees a revocation's
 // cut (its held connection ending) finds no cached answer left: the cut
 // comes after the cache is cleared, so the key's next connection is asked
-// of the provider, which refuses it (relay-server
+// of the provider, which refuses it (the relay server
 // TestRevocationReachesEveryReplica saw the cut, then a cached accept).
 func TestRevocationObservedLeavesNoCachedAnswer(t *testing.T) {
 	for i := 0; i < 300; i++ {

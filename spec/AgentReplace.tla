@@ -1,6 +1,6 @@
 ---------------------------- MODULE AgentReplace ----------------------------
 (* Which stream a new session of an agent ID takes on this relay while a  *)
-(* new connection of the agent replaces the old one (lane AGENTREPLACE,    *)
+(* new connection of the agent replaces the old one (   *)
 (* docs/decisions/agent-replacement-routing-2026-11-26.md, spec/README.md *)
 (* "AgentReplace.tla"). A connection is one connectOnce of the relay SDK:  *)
 (* its ConnectHTTP stream and its primary ConnectTCP stream, both carrying *)

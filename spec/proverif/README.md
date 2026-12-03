@@ -7,7 +7,7 @@ ProVerif 2.05 (Dolev-Yao). `make spec-proverif` (in `make ci`, seconds):
 proved). A flag is a planted mutant; its target query reads F.
 ProVerif comes from `scripts/fetch-proverif.sh` (pinned source,
 built once into `~/.cache/relay-proverif`, offline after). The same two
-scripts are in github.com/nfltr/relay, relay-server and nfltr, which model
+scripts are in github.com/nfltr/relay, the relay server and nfltr, which model
 the other E2EE paths (nfltr's `docs/e2ee.md` "Formal proofs").
 
 ## e2ee_share.pv
@@ -47,28 +47,27 @@ a check that a visitor's connection could slip past, and a Go test has one
 row per id that sends a protected share's connection there through the real
 code and requires a refusal; the test fails when the model's ids and its
 rows differ, so a binding added to the model needs its row (`make
-spec-bindings`, in `make ci`; nfltr
-`docs/decisions/e2ee-model-code-link-2026-11-09.md`).
+spec-bindings`, in `make ci`.
 
 | id | row | where |
 |---|---|---|
 | `gate.here` | a share to an agent whose primary names no share, on its gRPC and data-connection streams, and handed on after attach (`TestProtectedShareOnAuxStreams`, `TestShareHandedOnToUnenforcingStreamRefused`) | `core/session/e2ee_share_bindings_test.go` `TestE2EEShareModelBindings` |
 | `gate.link` | a share the replica link brought, to a passthrough stream, on the frame streams and on an agent that uses the agent link: refused `SHARE_POLICY_UNENFORCED` before the agent is asked anything | same |
-| `relayserver.link.share` | the open on the replica link carries the share, and a cross-replica share to an agent that does not enforce it is refused | relay-server `core/replicas/e2ee_share_bindings_test.go` |
+| `relayserver.link.share` | the open on the replica link carries the share, and a cross-replica share to an agent that does not enforce it is refused | The relay server's `core/replicas/e2ee_share_bindings_test.go` |
 | `relay.agent.cred` | the agent's Basic, Bearer and header checks | github.com/nfltr/relay `client/agent/e2ee_share_bindings_test.go` |
 
 The relay-core test lists the other repositories' ids
-(`shareForeignRows`). Planted Go mutants caught (lane E2EEVECTORS-2): every
+(`shareForeignRows`). Planted Go mutants caught: every
 local gate skipped, an auxiliary stream trusted for its own metadata, the
 gate skipped on the link (`peer_link_tcp.go`), the share left out of the
-link's open (relay-server), the agent skipping the credential (relay).
+link's open (the relay server), the agent skipping the credential (relay).
 Query 2 is an attack by design and has no row.
 
 ## Environment assumptions
 
 | assumption | source |
 |---|---|
-| the replica link authenticates both replicas | relay-server `core/replicas` (mTLS, `S2S_TOKEN`) |
+| the replica link authenticates both replicas | The relay server's `core/replicas` (mTLS, `S2S_TOKEN`) |
 | SHA-256 and the constant-time digest compare are ideal | the agent compares SHA-256 digests (`e2ee_share_policy.go`) |
 | a CA issues to whoever answers the challenge for a name | RFC 8555 |
 

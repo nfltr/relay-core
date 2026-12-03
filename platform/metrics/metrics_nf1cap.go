@@ -5,8 +5,7 @@ package metrics
 
 import "github.com/prometheus/client_golang/prometheus"
 
-// The owner's daily cap on an nf1 address's relayed bytes (core/nf1cap;
-// nfltr docs/decisions/nf1-relay-cap-2026-11-25.md): never by address or
+// The owner's daily cap on an nf1 address's relayed bytes (core/nf1cap): never by address or
 // agent (unbounded), the owner's view is nf1cap.Registry.Usage.
 
 var (

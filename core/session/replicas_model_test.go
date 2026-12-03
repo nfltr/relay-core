@@ -23,9 +23,9 @@ import (
 	"github.com/spf13/viper"
 )
 
-// A model-based test of relay-server's spec/Replicas.tla on this module's
+// A model-based test of the relay server's spec/Replicas.tla on this module's
 // code: each walk (spec/testdata/replicas-walks.ndjson, made by
-// relay-server's scripts/spec.sh walks from spec/ReplicasWalk.tla) is
+// The relay server's scripts/spec.sh walks from spec/ReplicasWalk.tla) is
 // replayed on two replicas, each a TCPDispatcher with its streamer
 // inventory over one store. A step runs the code its action names
 // (claimAgentRecord, renewAgentRecord, releaseAgentRecord, enterRotation,
@@ -538,7 +538,7 @@ func TestReplicasModelWalks(t *testing.T) {
 		"DelGet", "Expire", "Crash", "Restart", "Arrive", "Route", "Accept",
 		"ph:yielded", "st:fwd", "st:refused", "st:cut"} {
 		if seen[a] == 0 {
-			t.Errorf("no walk takes %s: regenerate spec/testdata/replicas-walks.ndjson (relay-server scripts/spec.sh walks)", a)
+			t.Errorf("no walk takes %s: regenerate spec/testdata/replicas-walks.ndjson (the relay server's scripts/spec.sh walks)", a)
 		}
 	}
 }

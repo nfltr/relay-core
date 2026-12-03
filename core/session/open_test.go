@@ -155,7 +155,7 @@ func (f linkOpenerFunc) OpenAgent(ctx context.Context, ep TCPEndpoint) (PeerSess
 }
 
 // A process that took the listening socket while the one before it still
-// holds the agents (relay-server spec/Handover.tla: the new process's miss
+// holds the agents (the relay server spec/Handover.tla: the new process's miss
 // hold, H > G + B) holds a held open of an offline agent up to MissHold
 // while HoldMissesUntil has not passed: an agent that moves meanwhile gets
 // the session (Unhold); one that never comes is answered offline at H

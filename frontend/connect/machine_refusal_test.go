@@ -30,8 +30,7 @@ func (r refusingWith) Authenticate(context.Context, identity.Credential) (identi
 
 // TestMachineRefusalNamesItsReasonOnTheDataConnection, over a real
 // listener: a machine refused at its data connection's upgrade reads 401
-// (old clients) and, in the client's words, the provider's reason
-// (lane REFUSALWHY2).
+// (old clients) and, in the client's words, the provider's reason.
 func TestMachineRefusalNamesItsReasonOnTheDataConnection(t *testing.T) {
 	for _, tc := range []struct {
 		err  error

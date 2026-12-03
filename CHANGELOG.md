@@ -10,7 +10,7 @@ changes listed (from the first tag on).
 
 ## [Unreleased] (v0.19.0: the API changes since v0.18.0)
 
-### Fixed: a re-attach reaches the replaced connection that holds its session (lane DRAINROUTE)
+### Fixed: a re-attach reaches the replaced connection that holds its session
 
 While a rolling update's new process took an agent over, a client whose
 direct path to the old, draining process died re-attached through the
@@ -22,18 +22,18 @@ spec/Takeover.tla `ReattachReachesHolder`). No exported API changes. The
 stripped nfltr-relay-core is 21,737,632 bytes with it (linux/amd64,
 +12,288): `CORE_SIZE_BUDGET_BYTES` 21,730,000 -> 21,750,000.
 
-### Added: an open by name, resolved at the open (lane CATOPEN4)
+### Added: an open by name, resolved at the open
 
 `session.Target.Name` (pb.TCPData `name`, `<where>/<service>` as typed)
 and `Dispatcher.ResolveName`: the relay resolves where to a machine of the
 caller's account (its one agent serving the service) or an organisation
 group publishing it, as the nfltr client's name lookup did before its
-open; the client no longer asks the relay twice before it opens (nfltr
-docs/decisions/cat-parity-2026-11-30.md "Lane CATOPEN4"). The stripped
+open; the client no longer asks the relay twice before it opens (.
+The stripped
 nfltr-relay-core is 21,725,344 bytes with it (linux/amd64, +20,480):
 `CORE_SIZE_BUDGET_BYTES` 21,710,000 -> 21,730,000.
 
-### Added: a relay restart without a cut, the core's part (lane HANDOVER)
+### Added: a relay restart without a cut, the core's part
 
 `compose.Listen` serves a port on the listening socket a systemd socket
 unit handed the process (`LISTEN_FDS`, sd_listen_fds(3); go-systemd
@@ -41,13 +41,13 @@ unit handed the process (`LISTEN_FDS`, sd_listen_fds(3); go-systemd
 waits for the binary's own listener (`compose.InheritedListener(port)`:
 nfltr-relay's HTTP redirect port). `compose.InheritedListeners` reports a
 handover. Two relay
-processes then share one listening socket during a release (relay-server
+processes then share one listening socket during a release (the relay server
 `spec/Handover.tla`). `session.Core.HoldMissesUntil` and `MissHold`: a
 held open of an offline agent that starts before `HoldMissesUntil`
 waits up to `MissHold` (not 500 ms) for the agent to move to this
 process. Additions only: no migration (`api/v0.20.7.txt`).
 
-### Added: a refused machine is told why on every relay path (lane REFUSALWHY2)
+### Added: a refused machine is told why on every relay path
 
 A provider refuses a machine with `identity.ErrMachineRevoked`,
 `identity.ErrMachineExpired` (its certificate expired past the renewal
@@ -62,7 +62,7 @@ Old clients keep the status code. Additions only: no migration
 (`api/v0.20.5.txt`). Requires relay proto and client with the two new
 reasons (relay `land/REFUSALWHY2`).
 
-### Changed: the agent wire's package, hop headers, defaults and metric names (lane RPCRENAME)
+### Changed: the agent wire's package, hop headers, defaults and metric names
 
 A hard cut with relay proto's client generation 4 (the agent wire is
 `/nfltr.relay.v1.Dispatcher/...`). No aliases; the Go API is unchanged.
@@ -92,7 +92,7 @@ A hard cut with relay proto's client generation 4 (the agent wire is
   `nfltr_relay_broker_undecodable_messages_total`. Labels are unchanged.
   Migration: use these names in dashboards, alerts and recording rules.
 
-### Changed: metric help texts (lane RPCEDIT)
+### Changed: metric help texts
 
 The help of `nfltr_relay_proxy_agent_requests_sent_total`,
 `nfltr_relay_proxy_agent_replies_total` and
@@ -101,7 +101,7 @@ and the agent"; names and labels are unchanged. `make check-publish` fails
 on a tracked binary file (a `go test -c` output had been committed;
 `*.test` is ignored now).
 
-### Added: the owner's daily cap on an nf1 address's relayed bytes (lane ANONCAP)
+### Added: the owner's daily cap on an nf1 address's relayed bytes
 
 `nf1.relay_cap` (default 4 GiB) and `nf1.relay_cap_refresh` (30s): the
 bytes the relay carries a UTC day, both ways, for an address's sessions
@@ -113,7 +113,7 @@ new open is refused and an open relayed leg cut, `ERROR_REASON_LIMIT_EXCEEDED`.
 Metrics `nf1_relay_cap_bytes_total`, `nf1_relay_cap_refused_total{at}`.
 `session.(*Dispatcher).AgentLabels` is new. No migration.
 
-### Added: PROXY protocol from a trusted load balancer (lane SCALE-LB)
+### Added: PROXY protocol from a trusted load balancer
 
 `security.proxy_protocol.trusted` (env `SECURITY_PROXY_PROTOCOL_TRUSTED`):
 comma-separated IPs or CIDRs whose connections to the proxy, gRPC, SNI and
@@ -126,7 +126,7 @@ their own address; a header they send is not read. Empty (the default): no
 change. The stripped nfltr-relay-core is 21,602,464 bytes with it
 (linux/amd64): `CORE_SIZE_BUDGET_BYTES` 21,548,000 -> 21,710,000.
 
-### Changed: config keys and metric names settled for v1 (lane RCNAMES)
+### Changed: config keys and metric names settled for v1
 
 A hard cut, no aliases (docs/v1-api-review.md "Config keys and metric
 names"). The Go API is unchanged.
@@ -151,15 +151,15 @@ names"). The Go API is unchanged.
 - The hosted product's keys left the core: `security.sql.*`,
   `security.session.*`, `security.google.*`, `security.users.*`,
   `mailbox.service` and `ui.dev_dir` (23 keys) are registered by
-  relay-server, the binary that reads them (there as
+  the relay server, the binary that reads them (there as
   `security.sql.enabled`, `security.session.enabled`,
   `security.google.enabled`). A binary of relay-core alone no longer
   takes them. `TestKeysOneSpelling` (`platform/config`) fails on a
   `*.enable` key or a product key registered here.
 
-### Removed (the v1 API review, lane RCAPI: docs/v1-api-review.md)
+### Removed (the v1 API review: docs/v1-api-review.md)
 
-No consumer (relay-server, nfltr, hosted, send, pipe at their mains) names
+No consumer (the relay server, nfltr, hosted, send, pipe at their mains) names
 any of these; each was used only inside its own package or by nothing.
 
 - Unexported (used only by their own package): `compose.ListenHost`,
@@ -186,7 +186,7 @@ any of these; each was used only inside its own package or by nothing.
 
 ## [v0.18.0] - 2026-11-21 (promote r30)
 
-### Added (the gRPC health check, lane CLIUX3)
+### Added (the gRPC health check)
 
 - Every gRPC server `grpcfactory.NewGRPCServer` builds (the agent port)
   answers the standard `grpc.health.v1.Health` check, SERVING, without a
@@ -194,7 +194,7 @@ any of these; each was used only inside its own package or by nothing.
   from the HTTPS port, both TLS and h2 (`TestHealthAnswersWithoutCredential`;
   nfltr `status`).
 
-### Changed (the HTTP pool follows a replaced primary or QUIC connection, lane HTTPPOOL)
+### Changed (the HTTP pool follows a replaced primary or QUIC connection)
 
 - `TCPDispatcher.ServesHTTP(agentID) bool` is replaced by
   `HTTPRoute(agentID) uint64` (0: no HTTP sessions here; otherwise the
@@ -214,7 +214,7 @@ any of these; each was used only inside its own package or by nothing.
   `no-single-use`, `retire-any`); `TestAgentHTTPLinkNewPrimaryTakesTheNextRequest`,
   `TestAgentHTTPLinkQUICReplacedTakesTheNextRequest` (both failed before).
 
-### Changed (end acknowledgements on QUIC, lane ENDACKTRUTH)
+### Changed (end acknowledgements on QUIC)
 
 - The QUIC agent link offers `quiclink.ALPNEndAck` first: with an agent
   that offers it too, a session's `CloseWriteSync` (and a join's onward
@@ -226,28 +226,28 @@ any of these; each was used only inside its own package or by nothing.
   hop's receipt, not at the far end's acknowledgement (link
   spec/HopHold.tla, mutant `hold-until-ack`; `TestCountConnPassesTheReceipt`).
 
-### Removed (the blob service's leftovers, lane BLOBREST)
+### Removed (the blob service's leftovers)
 
 - The `blob_store.*` and `blobs.*` settings (`blobs.service`,
-  `blobs.command`): the blob service left relay-server (lane BLOBDEL). A
+  `blobs.command`): the blob service left the relay server. A
   relay started with one of these flags refuses the unknown flag; drop it
   (an environment variable such as `BLOB_STORE_TYPE` is ignored).
 - `metrics.PathBlob`: its slot in the `Path` order stays (append only), with
   no label and no series. `PathNames()` holds `""` for it. Migration: none
-  (no caller outside the module; relay-server's `usagemeter.Units()` skips
+  (no caller outside the module; the relay server's `usagemeter.Units()` skips
   a `""` path).
 
 ## [v0.5.0 - v0.17.0] (released; not yet split by tag)
 
-### Removed (agent data connections retired, lane LINKV013)
+### Removed (agent data connections retired)
 
 - Agent data connections (`x-nfltr-tcp-data`): the dispatcher no longer
   offers them and refuses a link hello on the gRPC port; agents ride the
   agent link or auxiliary gRPC streams. `tcpAgentStream.DC` is gone
   (apidiff lists it; it had no use outside the package). Migration: none
-  (nfltr docs/decisions/link-data-connections-retired-2026-11-20.md).
+.
 
-### Changed (the key vocabulary after the API key cut, lane L4S3)
+### Changed (the key vocabulary after the API key cut)
 
 - The gRPC token carrier is `x-nfltr-token` (was `x-api-key`): a token a
   provider authenticates (a custom provider's, OIDC, a per-start token);
@@ -261,7 +261,7 @@ any of these; each was used only inside its own package or by nothing.
   (env `SECURITY_MACHINES_FILE`).
   `security.sql.import_file_keys` (no reader) is gone.
 
-### Removed (the API key cut, lane L4S; nfltr/nfltr docs/decisions/api-key-cut-2026-11-15.md)
+### Removed (the API key cut)
 
 - The key file holds no API keys: a line is `<machine id> <name>
   spki:<hex> [account=<id>]`, and a `sha256:` key line refuses the file
@@ -287,16 +287,16 @@ any of these; each was used only inside its own package or by nothing.
 
 - `connlimit.Wrap` keys a source by `SourceKey` (an IPv4 address, an IPv6
   /64) for `security.conn_limit.per_ip_max` and `per_ip_rate`: a /64
-  holder had a slot and a bucket per address (lane NFA2).
+  holder had a slot and a bucket per address.
 
 ### Added
 
 - `keyfile.MachineIDOfCert` and `keyfile.MachineURI`: the one parser and
   maker of a machine certificate's id (its URI SAN
-  `spiffe://nfltr.xyz/m/<id>`), which relay-server's hosted machine CA now
+  `spiffe://nfltr.xyz/m/<id>`), which the relay server's hosted machine CA now
   uses instead of its own copy; and a trace recorder of the key file's
-  steps (`-tags relaytrace`, `spec/TraceKeyAccount.tla`, lane L5B).
-- Certificate machines in a key file (lane L5, spec/KeyAccount.tla
+  steps (`-tags relaytrace`, `spec/TraceKeyAccount.tla`).
+- Certificate machines in a key file (spec/KeyAccount.tla
   `MintCode`, `Enrol`, `Reissue`): `KeyManager.MintCode` writes a
   single-use code, `KeyManager.Enrol` spends it and adds a `spki:` line
   binding the machine's key (`Machine.Cert`), `KeyManager.Rebind` renews
@@ -304,7 +304,7 @@ any of these; each was used only inside its own package or by nothing.
   `APIKeyStore.MachineByCert` / `Provider.CAs` authenticate the
   certificate a relay's CA signed for it (`MachineTrustDomain`,
   `ErrEnrolRefused`). Additive: key lines and callers are unchanged.
-- Anonymous nf1 registrations and legs on `/metrics` (lane NFA2), counts
+- Anonymous nf1 registrations and legs on `/metrics`, counts
   and bytes by bounded reasons, never by agent or source:
   `nfltr_relay_dispatcher_nf1_anon_registrations` (open),
   `..._nf1_anon_registration_events_total{event}` (registered,
@@ -313,8 +313,7 @@ any of these; each was used only inside its own package or by nothing.
   `connect_sessions_total`, whose result is an open or an ErrorReason).
   `(*nf1anon.Registry).SourceOf`: a registration's source, for an audit
   line. `metrics.NF1Anon*`.
-- nf1 addresses served with no account (nfltr
-  docs/decisions/nf1-anon-2026-11-16.md, spec/NF1Anon.tla, lane NFA1):
+- nf1 addresses served with no account (spec/NF1Anon.tla):
   with `nf1.anon.enabled` an agent stream with no credential that declares
   only capability addresses, each with its registration proof, registers
   anonymously (`core/nf1anon`: provider `nf1anon`, agent id `nf1:<rid>`,
@@ -332,8 +331,7 @@ any of these; each was used only inside its own package or by nothing.
   default. `grpcauth.NF1AnonStreamInterceptor`, `grpcfactory.WithNF1Anon`,
   `(*session.Core).NF1Anon`, `connlimit.SourceKey`, package `nf1anon`; no
   other exported API change.
-- A browser's nf1 session over a WebSocket (nfltr
-  docs/decisions/browser-peer-2026-11-16.md section 2, lane BP2):
+- A browser's nf1 session over a WebSocket (:
   `GET /nf1/v1`, subprotocol `nf1.v1`, no credential; the first binary
   message is the address's rid, every later one the session's bytes both
   ways. It is the anonymous nf1 open of a data connection (the same caps,
@@ -347,7 +345,7 @@ any of these; each was used only inside its own package or by nothing.
   composition mounts it on the same frontend. No other exported API
   change.
 - Datagram (udp) services (relay proto `agentservices` kinds `udp`,
-  `udp+e2ee`, `udp+plain`; nfltr docs/decisions/nf1-udp-2026-11-14.md): a
+  `udp+e2ee`, `udp+plain`): a
   session whose target is `agentservices.DatagramTarget(name)`
   (`<name>+udp`) reaches the agent's udp service of that name, by agent,
   by group (`<name>@<group>`) or by capability address (its declaration's
@@ -370,7 +368,7 @@ any of these; each was used only inside its own package or by nothing.
   `agentservices.CheckRegistration`) for one of `nf1.hosts`; otherwise the
   agent's ConnectHTTP is refused InvalidArgument (a hard cut: addresses
   minted before relay client v0.21.36, whose rid is not bound to the key,
-  are refused; nfltr docs/decisions/nf1-risks-2026-11-14.md, spec
+  are refused, spec
   `NF1Claim.tla`). The proof is checked and dropped, never stored or
   echoed. Migration: agents send `nf1.Listener.RegistrationProof`
   (relay client v0.21.36's `nfnet` does), addresses are minted again, and
@@ -394,13 +392,11 @@ any of these; each was used only inside its own package or by nothing.
 ### Removed
 
 - `frontend/publictcp` and `metrics.PathPublicTCP` (label `public_tcp`):
-  public TCP endpoints are deleted (lane PUBDEL, nfltr
-  docs/decisions/nf1-udp-2026-11-14.md section 5; they were never offered
+  public TCP endpoints are deleted (they were never offered
   to users and production ran them off). Migration: drop the
   `public_tcp.*` settings and any `publictcp.Frontend` from the
   composition; the zero-account path is `nf1`.
-- WireGuard (lane WGREMOVE, nfltr docs/decisions/wg-removed-2026-11-17.md:
-  nfltr removes `nfltr wg` and the relay's WireGuard frontend, no plugin):
+- WireGuard (nfltr removes `nfltr wg` and the relay's WireGuard frontend, no plugin):
   `session.SessionHook`, `session.HookedSession` and
   `Dispatcher.SessionHook` (the WireGuard frontend was its only user),
   `frontend.Host.Visible` and `Host.RecordWireGuardKey` (and `CoreHost`'s),
@@ -410,8 +406,8 @@ any of these; each was used only inside its own package or by nothing.
 
 ### Added
 
-- Capability addresses (`nf1...`, nfltr
-  `docs/decisions/nf1-rendezvous-2026-11-13.md`): `session.Target.NF1`
+- Capability addresses (`nf1...`:
+  `session.Target.NF1`
   (and `Target.Admit`) opens the one live agent whose service declaration
   carries the rendezvous id (`directory.NF1Index`, kept beside the records
   like the service index); `connect.Config.NF1` makes an upgrade with no
@@ -425,9 +421,9 @@ any of these; each was used only inside its own package or by nothing.
   entry of it vanishes meanwhile: on macOS fsnotify's `Add` lstat's every
   entry and returned a vanished one's "no such file or directory", so a
   sqlite journal beside the API key file left the key file unwatched (a
-  removed key valid until a restart). relay-server's watchers use it.
+  removed key valid until a restart). The relay server's watchers use it.
   Migration: none.
-- Services by name (nfltr docs/decisions/service-discovery-2026-11-12.md):
+- Services by name:
   `session.ParseAgentAddress` reads `<service>@<group>` (`AgentAddress.Group`);
   `Dispatcher.ResolveService` picks one instance per open among the agents
   of the caller's account that publish the service under the organisation
@@ -441,17 +437,17 @@ any of these; each was used only inside its own package or by nothing.
   `directory.ServiceIndex` (the shared inventory's (account, group,
   service) index, kept by `PutSession`/`DeleteSession`, pruned on read);
   `session.PresenceServices` fills presence `AgentUp.services`, each service's
-  health from the agent's current labels, as the pick reads it (relay-server's
+  health from the agent's current labels, as the pick reads it (the relay server's
   `ListAgents` fills `Agent.services` with it). Migration: `session.Target`
   is no longer comparable (`Exclude` is a slice): compare its fields (no
-  caller in relay-server or nfltr does); the release is a minor one.
+  caller in the relay server or nfltr does); the release is a minor one.
 - The relay fault hook, for test labs only: a relay built with the
   `relayfault` tag (`frontend/connect/fault_on.go`; a shipped relay has
   none) resets a `/connect` session to the service named in the file
   `RELAY_FAULT_WITHHOLD_FILE` names at its client's first byte when that
   byte opens a TLS record (a direct-path control exchange), and passes one
   that starts otherwise (a relayed re-attach): nfltr's NAT lab withholds
-  `nfltr-direct` with it (nfltr docs/decisions/direct-paths-2026-11-11.md).
+  `nfltr-direct` with it.
   Migration: none.
 - `grpc.max_connection_idle` (default 5 min, 0 = never): a gRPC connection
   with no stream for that long gets GOAWAY and is closed. A client that
@@ -462,9 +458,8 @@ any of these; each was used only inside its own package or by nothing.
 - `compose.Serve`'s proxy port closes a keep-alive connection idle for
   `http.server.idle_timeout` (default 120 s); it held one for good before.
   Migration: none.
-- Relay failover, the endpoint's half (nfltr
-  docs/decisions/relay-failover-2026-11-08.md, spec/Failover.tla `Accept`;
-  lanes RFRELAYID, RFDEDUPE): `core/directory.RelayID`, the directory's
+- Relay failover, the endpoint's half (spec/Failover.tla `Accept`):
+  `core/directory.RelayID`, the directory's
   relay id (one per directory, written once by the first replica that
   asks; needs a store with `SetNX`: `SetNXCache`, `MemoryCache.SetNX`);
   `session.Dispatcher.RelayID` and `grpcfactory.WithRelayID` send it in
@@ -480,7 +475,7 @@ any of these; each was used only inside its own package or by nothing.
   must implement `SetNX`). Requires github.com/nfltr/relay/proto with
   `Welcome.relay_id`.
 
-- Share sign-in (nfltr docs/decisions/share-access-2026-11-08.md):
+- Share sign-in:
   `core/frontend`: `SharePolicy.Login`, `SharePolicy.LoginAllow` (a share
   only signed-in visitors the rule admits may visit); `frontend/http`:
   `Shares.SignIn`, the composition's sign-in check for such a share (none:
@@ -499,7 +494,7 @@ any of these; each was used only inside its own package or by nothing.
   `platform/ratelimit`: `Limiter.Ready` (a bucket takes new limits).
 
 - With `-tags relaytrace` only: `Authenticator.TraceRevocations(f)`, each
-  revocation's two steps of relay-server `spec/Revocation.tla` in order,
+  revocation's two steps of the relay server's `spec/Revocation.tla` in order,
   `cache` (its cached answers dropped) then `cut` (`Live.Cut`), for the
   revocation trace check. Without the tag nothing changes.
 
@@ -529,36 +524,35 @@ any of these; each was used only inside its own package or by nothing.
   end at the cut finds no cached answer: the key's next connection is
   asked of its provider. Before, a connection opened right after the cut
   could take the cached answer, and its hold then ended it at once
-  (relay-server `TestRevocationReachesEveryReplica`).
+  (the relay server's `TestRevocationReachesEveryReplica`).
 - `grpcauth`: under `security.trust_loopback` a loopback call carrying a
   forwarding header (`forwarded`, `x-forwarded-for`, `x-real-ip`) is not
   trusted: it came through a proxy on the relay's host (audit F-33).
 
 ### Changed
 
-- Fleet tokens (deleted in relay-server v0.49.21) are gone from the words:
+- Fleet tokens (deleted in the relay server v0.49.21) are gone from the words:
   `security.sql.enable`'s help ("API key and machine store"), an unknown
   credential's message ("invalid API key") and comments. The x-fleet-*
   metadata keys are still dropped from clients.
 - The flood floor's defaults rise to a level only an attack reaches, now
-  that each account has limits of its own past it (nfltr/nfltr
-  docs/decisions/relay-plan-conn-limits-2026-11-08.md): per source
+  that each account has limits of its own past it (:
+  per source
   address `security.conn_limit.per_ip_max` 5000 (was 2000),
   `per_ip_rate` 1000/s (was 200), `per_ip_burst` 5000 (was 2000).
 
 ### Changed (breaking)
 
-- `directory.Cache` has two compound steps (nfltr
-  `docs/decisions/nf1-index-atomic-2026-11-14.md`; spec/README.md finding
+- `directory.Cache` has two compound steps (spec/README.md finding
   47): `SetAdd` (write a record and add a member to sets, in one step) and
   `DelIf` (when a predicate holds for the record, remove a member from
   sets and delete the record, in one step). `PutSession`, `DeleteSession`,
   `DeleteIPs` and the index reads' prunes use them, so a claim landing
-  between a read and its write is no longer lost (relay-server finding 1b).
+  between a read and its write is no longer lost.
   Migration: a `Cache` implementation adds both (Redis: MULTI/EXEC for
   `SetAdd`; WATCH, GET, then MULTI/EXEC for `DelIf`); run
   `directorytest.RunIndexRaces` (new) against it.
-- Names resolve once at the edge (TENANTS3; relay-server spec/Reach.tla
+- Names resolve once at the edge (TENANTS3; the relay server spec/Reach.tla
   `Dial`, `DialOwn`, `BareNameIsOwnMachine`): `session.ParseAgentAddress`
   is the one parser of an agent address (a ref; a bare service, the
   caller's own machine's; `<machine name>.<service>`, resolved within the
@@ -567,7 +561,7 @@ any of these; each was used only inside its own package or by nothing.
   names. `Dispatcher.ResolveTarget(ctx, reaches, t, rules)` becomes
   `ResolveTarget(ctx, caller, reaches, t, rules)`: pass the principal
   `Core.Reach` was called with. A2A routing still takes refs only.
-- No bound services (TENANTSCERT; relay-server spec/Reach.tla
+- No bound services (TENANTSCERT; the relay server spec/Reach.tla
   `AgentIdOwned`, mutant `ref-other-machine`): a machine registers any
   valid service name, always as its own ref `<machine id>-<service>`, so
   no machine can take another's agent and the bound list protected
@@ -580,8 +574,8 @@ any of these; each was used only inside its own package or by nothing.
   agent ref. A key file line is `<machine id> <name> sha256:<hex>` and an
   environment key `<machine id> <name> <key>`; a line with a services
   field is refused. Migration: drop the services field of each line.
-- Machine identity (TENANTS2, nfltr docs/decisions/tenants-reach-policy-2026-11-07.md;
-  relay-server spec/Reach.tla, spec/MachineAuth.tla). An agent is its
+- Machine identity (TENANTS2;
+  the relay server spec/Reach.tla, spec/MachineAuth.tla). An agent is its
   agent ref `<machine id>-<service>` (`identity.AgentRef`,
   `identity.MachineID`: `m-` + 26 base32 characters); `identity.Principal`
   gains `Machine` and `Group`, its `Names` are exactly the machine's bound
@@ -613,7 +607,7 @@ any of these; each was used only inside its own package or by nothing.
   and verified credentials of the code with that id. `Forget(code)` on
   both is removed. Migration: call `ForgetID(sharecode.ID(code))`.
   `VerifiedCache` keeps the id in place of the code (no plaintext code in
-  the cache). relay-server spec/Share.tla `Forget`, mutant
+  the cache). The relay server spec/Share.tla `Forget`, mutant
   `forget-by-key`.
 
 ### Fixed
@@ -622,7 +616,7 @@ any of these; each was used only inside its own package or by nothing.
   code was in flight was undone when that lookup cached what it read
   before the revoke (up to `ShareReadTTL` on the replica that applied it).
   A forget now bumps a generation; a lookup that saw one start caches
-  nothing (`TestCachedGrantsForgetDuringLookup`; relay-server
+  nothing (`TestCachedGrantsForgetDuringLookup`; the relay server
   spec/Share.tla `CacheFill`, mutant `fill-after-forget`).
 - `platform/connlimit` `TestPacketHandshakeFitsItsBurst` no longer fails
   on a loaded machine: it counts the long-header datagrams one handshake
@@ -640,7 +634,7 @@ any of these; each was used only inside its own package or by nothing.
   `platform/util.(*ResponseWriter).Finish` writes that 200 through the
   writer; front calls it once its handler returns
   (`TestFrontDropsMetadataWithoutWriteHeader`). A caller that removes
-  headers (relay-server's Set-Cookie on site hosts and mailbox routes)
+  headers (the relay server's Set-Cookie on site hosts and mailbox routes)
   calls it the same way. Addition only: no migration.
 - A request a peer replica forwarded that reaches the replica an agent
   just moved off goes on, once, to the replica the agent's record names
@@ -671,8 +665,7 @@ any of these; each was used only inside its own package or by nothing.
   (the wrap filters `ReadBatch`). Drops are counted in
   `nfltr_relay_proxy_conn_refused_total{listener="quic",reason="per_ip_packets"}`
   (`metrics.AddConnRefusals`). Measured: an Initial flood from one source
-  no longer grows the relay's half-open handshakes without bound (nfltr
-  docs/decisions/relay-flood-hardening-2026-11-05.md, DDOS2). Migration:
+  no longer grows the relay's half-open handshakes without bound. Migration:
   none; a deployment whose QUIC clients share one address (NAT, a load
   balancer without the client address) raises or turns off the limits.
 - `session.(*Dispatcher).RouteArriving` and `AddHTTPSession`: a request
@@ -695,10 +688,10 @@ any of these; each was used only inside its own package or by nothing.
   `grpc.connection_timeout` (default 10s; grpc-go's own is 120s): a gRPC
   connection must finish its TLS handshake and HTTP/2 preface by then. One
   machine's stalled-handshake flood ran a 1 GiB relay out of memory in
-  12 s before (nfltr `docs/decisions/relay-flood-hardening-2026-11-05.md`).
+  12 s before.
   `ratelimit.visitor_rate` (default 20) and `ratelimit.visitor_burst`
   (default 100): one visitor IP's share and site visits to one agent, which
-  relay-server checks before the agent's `ratelimit.rate`.
+  the relay server checks before the agent's `ratelimit.rate`.
   Migration: a deployment whose clients reach the relay through a NAT or
   proxy that hides their addresses (one source IP for all) raises or turns
   off the per-IP limits.
@@ -717,7 +710,7 @@ any of these; each was used only inside its own package or by nothing.
   `frontend.CachedGrants.UsedEnd`: a grant reports the code's end it read
   (`SharePolicy.ExpiresAt`), and a use within `After` of that end is sent
   to the issuer at once instead of at the next flush, so a share visited
-  in its last flush interval no longer idle-expires (relay-server
+  in its last flush interval no longer idle-expires (the relay server
   `spec/README.md` finding S2, `spec/Share.tla` `urgent`). The core-only
   relay (`compose`) sets it. Migration: none; a relay that reports uses
   sets `grants.UsedEnd = uses.UsedEnding` in place of `uses.Used`.
@@ -731,8 +724,8 @@ any of these; each was used only inside its own package or by nothing.
   without peers, the relay's own services (`DispatcherConfig.Uncounted`)
   go when it closes instead of with the other agents, and an agent other
   than a service is refused a new session (`Unavailable`) once `AgentsGo`
-  closed. relay-server sets it so that its last usage flush, which the
-  accounts service takes, follows the agents' departure (relay-server
+  closed. The relay server sets it so that its last usage flush, which the
+  accounts service takes, follows the agents' departure (the relay server
   `spec/README.md` finding M6). Nil: every agent goes at `AgentsGo`, as
   before.
 
@@ -824,7 +817,7 @@ any of these; each was used only inside its own package or by nothing.
   empty gave a new claim the Seq of a session still live elsewhere) are
   ordered by their start times, so one yields; before, neither did and
   each renewal took the record back from the other until one stream ended
-  (relay-server `spec/README.md` finding R7, `Replicas.tla` mutant
+  (the relay server's `spec/README.md` finding R7, `Replicas.tla` mutant
   `seq-tie`).
 
 - An agent's dispatcher record (`ConnectHTTP`, `ConnectAgentTunnel`) and
@@ -832,7 +825,7 @@ any of these; each was used only inside its own package or by nothing.
   their own (`nfltr:agent-session-seq:<record key>`). With one counter per
   agent, the other record's claim read as a newer session: once a live
   HTTP session's record lapsed, its renewal ended the session instead of
-  writing the record back (`spec/README.md` finding 34; relay-server
+  writing the record back (`spec/README.md` finding 34; the relay server
   `TestAgentLinkSurvivesReconnect` failed 3-5 in 10). The counter keys
   change: a relay of this version takes the first Seq above the record's
   current one, as after a store that lost its counters.
@@ -904,7 +897,7 @@ any of these; each was used only inside its own package or by nothing.
   the provider and keeps it in the principal, the cache insert is skipped
   and `Hold` (also `HoldCarried`) ends the connection at once with
   `ErrRevoked` when the key was revoked after that read. Holds every
-  provider (accounts store, key file). Found by relay-server's
+  provider (accounts store, key file). Found by the relay server's
   `spec/Revocation.tla` (finding 5).
 - An agent reconnecting to the same replica could lose its directory
   record: its old stream's deferred delete (`ConnectTCP`, `AgentTunnel`)
@@ -913,7 +906,7 @@ any of these; each was used only inside its own package or by nothing.
   "agent offline" until its next renewal. The delete now removes the
   record only when it names this pod and the ending session's Seq, and a
   renewal no longer lowers the Seq over a newer session's record on its
-  own pod. Found by relay-server's `spec/Replicas.tla` (findings 1, 4).
+  own pod. Found by the relay server's `spec/Replicas.tla` (findings 1, 4).
 
 - An open waiting for its agent's link (a dial request out) that the end
   of the agent's primary stream woke was placed on that ending stream and

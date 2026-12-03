@@ -6,7 +6,7 @@ package session
 // The gRPC port's sniff: a connection's first bytes tell the agent link
 // (dataplane.AgentLinkMagic) from gRPC. Agent data connections (a link
 // hello here, bound to a primary with its token) were retired in lane
-// LINKV013 (nfltr docs/decisions/link-data-connections-retired-2026-11-20.md):
+// LINKV013:
 // a link hello is refused (refuseDataConn).
 
 import (

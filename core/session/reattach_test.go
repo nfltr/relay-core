@@ -58,7 +58,7 @@ func (a *pathAgent) Recv() (*pb.TCPData, error) {
 }
 
 // TestReattachReachesTheReplacedHolder (spec/Takeover.tla
-// ReattachReachesHolder, mutant newest-only; lane DRAINROUTE, nfltr's
+// ReattachReachesHolder, mutant newest-only; nfltr's
 // TestOrgTakeoverKeepsOpenStream under a lost direct path): a rolling
 // update's new process took the agent over while the old one, draining,
 // still holds a session on a direct path. That path dies; the client's

@@ -34,7 +34,7 @@ func startDataPlane(t *testing.T, d *TCPDispatcher) (string, net.Listener) {
 }
 
 // TestDataConnectionRefused guards the retirement of agent data
-// connections (nfltr docs/decisions/link-data-connections-retired-2026-11-20.md):
+// connections:
 // no primary's header offers them (x-nfltr-tcp-data), and a link hello on
 // the gRPC port, even with a live primary's bind token, gets link's
 // refusal (reply status 1: the dialer's link.ErrRefused) and binds no

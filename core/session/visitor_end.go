@@ -17,7 +17,7 @@ import (
 
 // A plain TCP visitor's end is delivered once the visitor's kernel
 // acknowledged the FIN (spec/AgentLink.tla PassEnd, VisitorKernel,
-// DoneTruth; spec/README.md finding 50, lane VISITOREND): passed to the
+// DoneTruth; spec/README.md finding 50): passed to the
 // relay's kernel is not delivered. Where the kernel cannot tell an ACK
 // from an RST the end is not known delivered (errEndUnknown).
 

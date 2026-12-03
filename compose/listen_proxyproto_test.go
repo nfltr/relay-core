@@ -99,7 +99,7 @@ func readLine(t *testing.T, c net.Conn) (string, error) {
 	return bufio.NewReader(c).ReadString('\n')
 }
 
-// Behind a load balancer (lane SCALE-LB): a connection from a trusted sender
+// Behind a load balancer: a connection from a trusted sender
 // carries a PROXY protocol v2 header, and the relay sees the client it names
 // — the per-source connection cap counts that client, not the balancer, and
 // the stream starts after the header.
@@ -184,7 +184,7 @@ func TestListenRefusesAnInvalidTrustedRange(t *testing.T) {
 
 // The balancer's health check (its HTTP check of /ready on the internal
 // port) carries the PROXY header too when the service sends one (Hetzner,
-// seen in lane SCALE-LB's rehearsal: every target unhealthy): the internal
+// seen in a rehearsal: every target unhealthy): the internal
 // port reads it from trusted senders like the public ports; the metrics port
 // is never wrapped.
 func TestListenReadsTheTrustedHeaderOnTheInternalPort(t *testing.T) {

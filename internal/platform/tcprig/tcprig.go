@@ -573,8 +573,8 @@ type PatternReader struct{ off int }
 // pattern is the stream from offset 0, long enough that every offset's
 // next 64 KiB lies in it: the generator and the check copy and compare it
 // instead of taking a modulus per byte, which was a quarter to a half of
-// the throughput benchmarks' CPU (relay-server
-// docs/performance.md, lane RELAYSPEED).
+// the throughput benchmarks' CPU (the relay server
+// docs/performance.md).
 var pattern = sync.OnceValue(func() []byte {
 	b := make([]byte, 251+64<<10)
 	for i := range b {

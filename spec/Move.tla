@@ -199,8 +199,7 @@ RegisterB ==
 \* rebalance once the agent's stay ended (stayDuration, at least 30 s:
 \* past the agent's 8 s of tries, so the ask before it was received and
 \* its dial is over). A load balancer that hands every new connection to
-\* A for a while (DialFails) only delays the move (lane SCALE-REBALANCE,
-\* finding 50: asked once, a session whose move fell in that window
+\* A for a while (DialFails) only delays the move (finding 50: asked once, a session whose move fell in that window
 \* stayed for good). "ask-once" is the code before.
 Ask ==
     /\ \/ rel = "routing"
@@ -315,7 +314,7 @@ TCPSupersede ==
 (* the agent, also while a move is asked (until B's session takes the      *)
 (* record: a renewal then finds it superseded and writes nothing) and      *)
 (* after a rebalance gave up. A record nobody renews expires at its TTL.   *)
-(* The bugs (lane REDISREANNOUNCE, the replica-link fault rig's redis case:  *)
+(* The bugs (the replica-link fault rig's redis case:  *)
 (* every peer's new session 503 once the record expired mid-move):         *)
 (* "move-stops-renewal", the code before: Ask stopped the renewals until   *)
 (* GiveUp, so a move longer than the record's remaining TTL (an agent that  *)
@@ -478,7 +477,7 @@ OwnerServes == ref = {}
 MovedForwards == refA = {}
 
 \* While A routes the agent its record never expires: a peer replica's
-\* new session finds the agent, during a move too (lane REDISREANNOUNCE).
+\* new session finds the agent, during a move too.
 \* A store that lost the record ("lost") is re-announced at once.
 RecordLives == routes => rec # "expired"
 

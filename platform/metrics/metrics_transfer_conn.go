@@ -112,7 +112,7 @@ func (c *countedConn) count(n int, fromAgent bool) {
 
 // NetConn is the conn c counts (tls.Conn's convention): a session
 // reaches the visitor's TCP socket through it (relay-core
-// core/session visitorKernel, lane VISITOREND).
+// core/session visitorKernel).
 func (c *countedConn) NetConn() net.Conn { return c.Conn }
 
 // CloseWrite passes to c's CloseWrite (errors.ErrUnsupported without one).

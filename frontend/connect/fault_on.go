@@ -6,7 +6,7 @@
 package connect
 
 // The relay fault hook, for test labs only (nfltr's direct-path NAT lab,
-// tests/conformance/protocols/direct; docs/decisions/direct-paths-2026-11-11.md
+// tests/conformance/protocols/direct
 // in nfltr): a shipped relay is built without the relayfault tag and has
 // none (fault_off.go).
 //

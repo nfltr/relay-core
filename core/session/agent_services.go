@@ -19,8 +19,7 @@ import (
 // capability address's declaration without a registration proof that
 // holds at one of hosts (nf1.hosts) (the session is refused, nothing is
 // declared). The proofs are checked and dropped: never part of a Decl, the
-// record, the echo or a log (nfltr docs/decisions/nf1-risks-2026-11-14.md,
-// spec/NF1Claim.tla Accepts).
+// record, the echo or a log (spec/NF1Claim.tla Accepts).
 func declaredServices(ctx context.Context, hosts []string) ([]agentservices.Decl, error) {
 	vals := metadata.ValueFromIncomingContext(ctx, agentservices.Header)
 	switch len(vals) {

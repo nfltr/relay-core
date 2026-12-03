@@ -9,8 +9,8 @@
 // The relay is compose.Serve with the frontends nfltr-relay-core links
 // (HTTP ingress and SNI passthrough), TCP sessions on, no TLS, no metrics
 // port and one generated token of its own provider (a test credential: the
-// key file takes machine certificates only, nfltr/nfltr
-// docs/decisions/api-key-cut-2026-11-15.md). Agents (github.com/nfltr/relay/client/agent)
+// key file takes machine certificates only.
+// Agents (github.com/nfltr/relay/client/agent)
 // connect to GRPC with Key; the key's clients reach those agents on Proxy
 // (data connections, /connect/, HTTP ingress).
 //

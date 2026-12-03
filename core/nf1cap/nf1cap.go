@@ -2,8 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 // Package nf1cap is the owner's daily cap on an nf1 address's relayed
-// bytes (nfltr docs/decisions/nf1-relay-cap-2026-11-25.md,
-// spec/NF1Cap.tla): every byte the relay carries on a relayed leg of a
+// bytes (spec/NF1Cap.tla): every byte the relay carries on a relayed leg of a
 // session whose client is not the address owner's own account counts
 // against the address (its rid) for the relay's UTC day; past the owner's
 // cap (the serving agent's Label of the service, else Settings.Default) the relay refuses

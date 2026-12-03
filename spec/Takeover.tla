@@ -18,7 +18,7 @@
 (* and tells it, and the newcomer takes the lock once the first is gone.  *)
 (* The client half is nfltr cmd/nfltr/internal/upcli (agent_hold.go).     *)
 (*                                                                          *)
-(* A client's stream (lane DRAINROUTE): a process the relay routes to     *)
+(* A client's stream: a process the relay routes to                       *)
 (* takes it; it may move to a direct path, whose loss makes the client    *)
 (* re-attach it through the relay (relay client agent direct_client.go     *)
 (* lost, direct_server.go reattach). Only the process holding it can take *)
@@ -192,7 +192,7 @@ GoDirect ==
 \* relay offers it to the newest connection, then (on its ABORT) to each
 \* older one still up; the holder takes it. Refused by all, the client
 \* gets the ABORT and the stream ends. Mutant "newest-only": the relay
-\* offers it to the newest connection only (before lane DRAINROUTE).
+\* offers it to the newest connection only (the earlier behaviour).
 Reattach ==
     /\ held # "none" /\ path = "direct"
     /\ IF rel = held

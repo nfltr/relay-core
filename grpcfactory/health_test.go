@@ -20,8 +20,7 @@ import (
 
 // The gRPC port answers the standard health check without a credential, so
 // a client can tell it from the HTTPS port (both TLS, both h2): nfltr
-// status --server <the HTTPS port> said online (nfltr
-// docs/reports/cli-ux-2026-11-20.md finding 8).
+// status --server <the HTTPS port> said online (.
 func TestHealthAnswersWithoutCredential(t *testing.T) {
 	defer viper.Reset()
 	s := NewGRPCServer(testLogger(), WithAuthenticator(identity.NewAuthenticator("accounts", keyfile.Provider{Store: keyfile.NewStore()})))

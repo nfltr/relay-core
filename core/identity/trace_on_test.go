@@ -11,7 +11,7 @@ import (
 )
 
 // TestRevocationTraceClearsTheCacheBeforeTheCut: a revocation records
-// "cache", then "cut" (relay-server spec/Revocation.tla ApplyCache, then
+// "cache", then "cut" (the relay server spec/Revocation.tla ApplyCache, then
 // ApplyCut), and at "cache" the key's cached answer is already gone and
 // its held connection not yet cut.
 func TestRevocationTraceClearsTheCacheBeforeTheCut(t *testing.T) {

@@ -15,7 +15,7 @@ func (t revokeTrace) emit(ev, key string) {
 }
 
 // TraceRevocations (-tags relaytrace only) has RevokeCause report its two
-// steps of relay-server spec/Revocation.tla to f, in order and under the
+// steps of the relay server spec/Revocation.tla to f, in order and under the
 // lock an Authenticate's cache insert takes: "cache" (ApplyCache: the key's
 // cached answers dropped), then "cut" (ApplyCut: Live.Cut). f must not call
 // back into a. Nil stops it.

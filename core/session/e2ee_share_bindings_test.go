@@ -32,7 +32,7 @@ const shareBindModel = "../../spec/proverif/e2ee_share.pv"
 
 // shareForeignRows are the model's ids whose rows are in the repository
 // that holds the check: relay client/agent/e2ee_share_bindings_test.go (the
-// agent's credential check) and relay-server
+// agent's credential check) and the relay server
 // core/replicas/e2ee_share_bindings_test.go (the replica link carries the
 // share). A change here changes those rows.
 var shareForeignRows = []string{"relay.agent.cred", "relayserver.link.share"}

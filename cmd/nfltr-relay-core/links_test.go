@@ -39,10 +39,10 @@ var modules = []string{
 	"github.com/fsnotify/fsnotify",
 	"github.com/hashicorp/golang-lru/v2",
 	"github.com/flynn/noise",
-	"github.com/jackpal/gateway",       // NAT-PMP port mapping of the direct path (relay/client, lane PORTMAP)
-	"github.com/coreos/go-systemd/v22", // activation only: the listening sockets a socket unit hands (compose.Listen, lane HANDOVER)
+	"github.com/jackpal/gateway",       // NAT-PMP port mapping of the direct path (relay/client)
+	"github.com/coreos/go-systemd/v22", // activation only: the listening sockets a socket unit hands (compose.Listen)
 	"github.com/jackpal/go-nat-pmp",
-	"github.com/pires/go-proxyproto", // PROXY protocol from a trusted load balancer (compose, lane SCALE-LB)
+	"github.com/pires/go-proxyproto", // PROXY protocol from a trusted load balancer (compose)
 	"golang.org/x/",
 }
 

@@ -64,8 +64,7 @@ type Cache interface {
 	// counter at ctr: when match holds for key's record (nil: none) and
 	// that counter (0: none, or ctr empty), writes value at key (as Set),
 	// adds member to each of sets and reports true. No reader sees the
-	// record without its set entries (nfltr
-	// docs/decisions/nf1-index-atomic-2026-11-14.md); no write lands
+	// record without its set entries; no write lands
 	// between match's reads and this write (spec/README.md finding 38).
 	// match nil: always; match must not call the store.
 	SetAddIf(ctx context.Context, key, ctr string, match func(cur *Value, n int64) bool, value Value, expiration time.Duration, member string, sets ...string) (bool, error)

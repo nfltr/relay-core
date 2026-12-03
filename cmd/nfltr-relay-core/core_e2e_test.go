@@ -174,7 +174,7 @@ func echoed(c io.ReadWriter, msg []byte) error {
 }
 
 // TestCoreProcessCarriesSessionsAndDrains: nfltr-relay-core alone (key
-// file identity, no relay-server, no database) carries an owner's sessions
+// file identity, no the relay server, no database) carries an owner's sessions
 // to its agent's port, as data connection sessions and as a hijacked
 // /connect tunnel, and the key's own HTTP requests to the agent; refuses a
 // stranger and an unknown agent; and drains on

@@ -170,7 +170,7 @@ func (r *CachedGrants) ForgetAll() {
 // used hook) to their issuer (Send), in one report per After, so it keeps
 // each reserved for its agent for Reserve after its last use. A report the
 // issuer does not take is logged and its uses kept for the next flush, one
-// After later, until their reservation passes (relay-server spec/Share.tla
+// After later, until their reservation passes (the relay server spec/Share.tla
 // FailReport, finding 3; a lost report shortens a reservation, never grants
 // access). No goroutine while nothing is used.
 type ShareUses struct {
@@ -189,7 +189,7 @@ func (u *ShareUses) Used(code string) { u.UsedEnding(code, time.Time{}) }
 
 // UsedEnding records code granted now by a grant that read the code's end
 // (zero: none). An end within After sends the report at once, so the issuer
-// extends the code before it ends (relay-server spec/Share.tla urgent,
+// extends the code before it ends (the relay server spec/Share.tla urgent,
 // finding S2; a visit within the send's latency of the end stays lost).
 // ponytail: one send per urgent visit while a send is in flight; a code
 // within After of its end is visited at that rate only until the issuer's

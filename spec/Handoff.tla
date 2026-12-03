@@ -278,7 +278,7 @@ DeadSilent(t) ==
     /\ UNCHANGED <<prim, aend, tok, resumed, bound, conn, dial, lz, pk, pkg, pend, asked, hdr, tcpUp, via, on, by, endcut, dd, told, pdead, livecut, moved, dropped>>
 
 \* The agent's host loses the address its TCP connections to the relay
-\* left from (relay client watchNet, lane NATREBIND): the agent closes
+\* left from (relay client watchNet): the agent closes
 \* them all (CloseRelayConnsNotOn), but no close reaches the relay, which
 \* keeps them (dead) and the sessions on them. The agent's up link
 \* redials from the new address (its peerlink Node), its primaries' paths

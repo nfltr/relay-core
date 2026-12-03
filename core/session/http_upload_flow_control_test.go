@@ -18,7 +18,7 @@ import (
 )
 
 // An upload chunk asks for acks (chunking.UploadWindow): the agent gets the
-// ask and acks chunks itself; the relay never acks for it (lane LR8 deleted
+// ask and acks chunks itself; the relay never acks for it (deleted
 // the relay-side acks for agents that read bodies whole).
 func TestRelayRequestsToAgentPassesUploadAckAsk(t *testing.T) {
 	for _, tc := range []struct{ name string }{{"streaming agent"}} {

@@ -11,9 +11,7 @@ primary stream's end, a resumed link and a silent link do to the sessions.
 Both are model checked with TLC (`make spec`); `Trace.tla` checks recorded
 runs of the real relay against `AgentLink` (`make spec-traces`).
 
-This file is the design; it came before the specs and the recorder
-(docs/decisions/formal-specs-tla-2026-11-02.md in nfltr/nfltr, follow-up
-3). The spec is here, not in github.com/nfltr/relay, because relay-core
+This file is the design; it came before the specs and the recorder. The spec is here, not in github.com/nfltr/relay, because relay-core
 owns the larger part: the relay half of both credit ends, the stream
 registry, the session placement, the agent link's relay side
 (`agent_link.go`: bind, resume, silent, primaryEnded) and the in-process
@@ -25,11 +23,11 @@ recorder there (`TraceHandoffAgent.tla`, "Agent-side Handoff traces").
 
 Out of scope, each covered elsewhere: the bytes of a session on the agent
 link (link's own `spec/Link.tla`; agent data connections, link v2
-connections too, were retired in lane LINKV013, nfltr
-`docs/decisions/link-data-connections-retired-2026-11-20.md`: no spec
+connections too, were retired:
+no spec
 modelled more of them than link's guarantees); the replicas and
-the directory across replicas (relay-server `spec/Replicas.tla`; the
-records' own semantics are `Directory.tla` here); revocation (relay-server
+the directory across replicas (the relay server's `spec/Replicas.tla`; the
+records' own semantics are `Directory.tla` here); revocation (the relay server
 `spec/Revocation.tla`); `client/handoff`, which hands a gRPC-only loop's
 frames over without per-session state (no session state machine);
 agent-to-agent calls, whose per-call credit ends at the two agents
@@ -63,7 +61,7 @@ Per side `p` and session `s` (sessions `Sess`, opened by the relay):
 | `acked[p][s]` | relay `tcpSession.acked`, agent `halfEnd.acked` | the peer acknowledged this side's half close (`EndAck`, finding 2) |
 | `apend[p][s]` | the `go enqueue` of the ack frame | an ack of the peer's half close decided, not yet queued |
 | `closing[s]` | `inProcConn.Close` called (finding 3) | the relay's in-process conn is being closed |
-| `ed[p][s]` | relay `tcpSession.done`/`endDoneSent`, agent `halfEnd.dlv`/`delivered` | `took`: `p`'s app took the peer's end; `dp`: `p`'s `done` frame decided, not queued; `done`: the peer's `done` came (`EndDone`, lane ENDGRPC finding 4) |
+| `ed[p][s]` | relay `tcpSession.done`/`endDoneSent`, agent `halfEnd.dlv`/`delivered` | `took`: `p`'s app took the peer's end; `dp`: `p`'s `done` frame decided, not queued; `done`: the peer's `done` came (`EndDone`) |
 | `alive`, `down[p]` | the stream; `unregister`+`CloseAll`, `closeAll` | the stream broke; side `p` noticed |
 
 ### What is abstracted
@@ -106,9 +104,9 @@ Per side `p` and session `s` (sessions `Sess`, opened by the relay):
 | `Recv(p)`, `RecvData`, `RecvWin`, `RecvClose`, `Release` | relay `recvLoop` (`grpcCreditFrame`, then `Dispatch`); agent `serveTCPStream`'s receive loop: a data frame into the session queue (`PushWithin`), a window frame to `Credit.Grant` (`ParseWindowFrame`), a close frame (`closeFrame`), the half close released to the reader at once or at the ack (`recvAck`) |
 | `SendAck(p, s)` | the ack frame (`dataplane.EndAckFrame`) queued by its own goroutine: the receive loop never waits for its outbox |
 | `TakeEnd(p, s)` | the peer's end reached the app: relay `inProcConn.AckEnd` (Join passed the agent's end on: its client's `CloseWriteSync` returned, or onto a conn that acknowledges nothing), `handleLocalConn` once the visitor's kernel acknowledged the FIN (`VisitorKernel` "acked"); agent `pump`'s writer after the target's `CloseWrite` (`EndDone`) |
-| `PassEnd(s)` | relay `handleLocalConn`'s `CloseWrite` of the visitor's conn (Join's: `finAckedConn.CloseWriteSync`): the visitor's kernel is sent the FIN after the bytes written (lane VISITOREND) |
+| `PassEnd(s)` | relay `handleLocalConn`'s `CloseWrite` of the visitor's conn (Join's: `finAckedConn.CloseWriteSync`): the visitor's kernel is sent the FIN after the bytes written |
 | `VisitorKernel(s)` | `waitFinAcked`: Linux `TCP_INFO` `tcpi_bytes_acked` past the bytes written ("acked"), macOS `TCP_CONNECTION_INFO` `FIN_WAIT_2`/`TIME_WAIT` ("acked"), `CLOSED` after an RST or nothing acknowledged for `endDoneIdle` ("rst": `link.ErrReset`, `link.ErrEndAckIdle`), macOS `CLOSED` from `LAST_ACK`, another OS, a conn not TCP ("unknown": `errEndUnknown`) |
-| `VisitorAbort(s)` | the end not known delivered: `handleLocalConn` resets the visitor (its queued tail and FIN never go), then sends `TCPData.abort` (also after the session ended here); Join's `finAckedConn.CloseWriteSync` resets the visitor and Join aborts the agent's link session. One step: Go's `Close` wakes the conn's readers before `close(2)` resets it, so the pump's abort waits on `wmu` (`abortAfter`) and Join's read error on `finAckedConn.cut` until the reset is done (lane LANDREDS; `TestTCPTunnelVisitorAbortAfterReset`, `TestJoinVisitorReadErrorAfterReset`) |
+| `VisitorAbort(s)` | the end not known delivered: `handleLocalConn` resets the visitor (its queued tail and FIN never go), then sends `TCPData.abort` (also after the session ended here); Join's `finAckedConn.CloseWriteSync` resets the visitor and Join aborts the agent's link session. One step: Go's `Close` wakes the conn's readers before `close(2)` resets it, so the pump's abort waits on `wmu` (`abortAfter`) and Join's read error on `finAckedConn.cut` until the reset is done (`TestTCPTunnelVisitorAbortAfterReset`, `TestJoinVisitorReadErrorAfterReset`) |
 | `SendDone(p, s)` | the delivery report (`dataplane.EndDoneFrame`) queued by its own goroutine; the peer's receive loop takes it (`recvDone`, `endDelivered`): the closer's wait (relay `inProcConn.CloseWriteSync`, agent `QueueConn.Close` through `reportDelivered`) returns nil |
 | `Finish(p, s)` | relay `removeSession` (`handleLocalConn` returned: both halves closed, the peer's whole close, or its own); agent `closeSession` (`pump` after `<-written`, `closeFrame`) |
 | `Stall(p)` | without credit only: `deliver`/`PushWithin` time out, `resetSession` |
@@ -150,18 +148,17 @@ Per side `p` and session `s` (sessions `Sess`, opened by the relay):
 8. `DoneTruth` (`EndDone`, `AgentLinkDone.cfg`): a side learns its half
    close delivered (`done`) only once the peer's app took every byte it
    wrote and the end. The ack stays a receipt: holds and a session's
-   clean end wait for it, never for `done` (R1 of
-   nfltr `docs/decisions/endack-every-transport-2026-11-20.md`). A
+   clean end wait for it, never for `done`. A
    visitor's (a relay session not `InProc`: a plain TCP conn) took it
    only once its kernel acknowledged the FIN (`PassEnd`,
    `VisitorKernel` "acked"); an end its kernel cannot tell delivered
    ("rst", "unknown") gets no report: the relay aborts the session toward
-   the agent (`VisitorAbort`, lane VISITOREND). The kernel's ACK of a FIN
+   the agent (`VisitorAbort`). The kernel's ACK of a FIN
    covers every byte before it (RFC 9293 section 3.4: the FIN occupies
    one sequence number after the data, the ACK is cumulative); an RST
    acknowledges nothing (section 3.5.2).
 9. `OneEnd`: a side sends a session's whole close (an abort) at most
-   once (finding 51, lane DOUBLEABORT; `WitnessOneEnd`: one is sent).
+   once (finding 51; `WitnessOneEnd`: one is sent).
 
 Witnesses (`make spec-mutants`, each must be violated, so the invariants
 above guard reachable states): `WitnessAbort` (an agent abort reaches the
@@ -222,16 +219,16 @@ whole close in a config whose property needs the apps to finish.
 - `abort-unended`: a side's own abort leaves its reader without an end,
   so it may later read the peer's FIN or the stream's loss (link's
   interface alone on `AgentLinkIface.cfg`: an own Reset or Abort reads
-  `here`, lane LINKABORT).
+  `here`).
 - `done-on-receipt`: the delivery report sent at the half close's
-  receipt (`DoneTruth` on `AgentLinkDone.cfg`; lane ENDGRPC finding 4: the
+  receipt (`DoneTruth` on `AgentLinkDone.cfg`: the
   relay's ack was the only signal and the SDK's Close returned at once).
 - `hold-on-done`: holds and the clean end wait for the peer's `done`, not
   the ack: crossing half closes each hold the EOF the other's report
   waits for (`Isolation`, `DoneComes` on `AgentLinkDoneLive.cfg`; finding
   8's cycle).
 - `report-on-write`: a visitor's end reported delivered once passed to
-  the relay's kernel (`DoneTruth` on `AgentLinkDone.cfg`; lane VISITOREND,
+  the relay's kernel (`DoneTruth` on `AgentLinkDone.cfg`,
   ENDGRPC finding 5: `handleLocalConn` reported right after the
   visitor's `CloseWrite`).
 - `silent-unknown`: an end not known delivered gets neither a report nor
@@ -252,7 +249,7 @@ whole close in a config whose property needs the apps to finish.
 |---|---|
 | a visitor's end (`PassEnd`, `VisitorKernel`, `VisitorAbort`) | `core/session/visitor_end.go`, `core/session/visitor_end_linux.go`, `core/session/visitor_end_darwin.go`, `core/session/visitor_end_other.go` |
 
-## The link session interface (LinkSession.tla, lane LINKIFACE)
+## The link session interface (LinkSession.tla)
 
 `LinkSession.tla` is github.com/nfltr/link's `spec/LinkSession.tla`, the
 guarantees a layer above may assume of a link session (link
@@ -271,7 +268,7 @@ sessions in three places and models them only by these guarantees:
 own on a gRPC frame stream. `MCAgentLink.tla` maps it onto
 `LinkSession` and `AgentLinkIface.cfg` checks `Refines` (`make spec`, one
 byte each way: on `AgentLink.cfg` it tripled CI's run; `AgentLink.cfg` and
-`AgentLinkLarge.cfg` check it in `make spec-nightly`, lane SPECTRIM), so a
+`AgentLinkLarge.cfg` check it in `make spec-nightly`), so a
 session placed on the frame streams gives what one placed on the agent
 link gives, and a layer above (`Handoff.tla`) can treat the two alike.
 The mapping: `w` the bytes written before this side's close (`finAt`
@@ -279,7 +276,7 @@ once it closed: a send that held credit before a whole close queues its
 frame after it, and the peer, which takes the close first, drops it),
 `d` the bytes received (`rcv`), `c` those read (`rcv - q`), `rend` the
 reader's end (`why`: `here` after this side's own abort, as link's own
-Reset or Abort reads, lane LINKABORT), `shut` this side's whole close
+Reset or Abort reads), `shut` this side's whole close
 (`close` or `reset` as `wend`); the relay's whole
 close is a Close for an inProcConn (the agent's target reads EOF) and an
 abort for a client's session (`RelayAbort`: the target is reset, finding
@@ -317,7 +314,7 @@ sessions (`carriesSessions`, which a rebalance asks before moving it).
 | `AgentEnd(g)`, `Park` | the agent's primary's context ends: `lazyLink.end` takes the up link off it, then parks it (`linkPark.park`); `runTCPTunnel` returns, and the agent's next primary connects (`Register`), only after both (the bug before: `end` ran in `context.AfterFunc`'s goroutine, finding 43) |
 | `PrimEnd(g)` | `unregister` -> `primaryEnded` under `d.Mu` (an unresumed primary's live connections kept in their resume grace, `agentLink.grace`, G7), `CloseAll` |
 | `GraceEnd(t)` | `agentLinkResumeGrace` passed with no primary resuming the token: `agentLink.graceEnd` closes its connections; a resume (`resumeToken`) or the connections' end (`unbind`) ends the grace first (`endGraceLocked`) |
-| `NetChange`, `DeadSilent(t)` | the agent's host loses the address its TCP connections to the relay left from: relay client `watchNet` closes them (`CloseRelayConnsNotOn`), no close reaches the relay (`dead`); later the dead connection's liveness (`agentLinkObserver.ConnDown` -> `silent`, which ends whichever primary the token is bound to then). `Register`'s drop: `resumeToken` -> `retireGoneLocked` on `x-nfltr-agent-link-gone` (lane NATREBIND2) |
+| `NetChange`, `DeadSilent(t)` | the agent's host loses the address its TCP connections to the relay left from: relay client `watchNet` closes them (`CloseRelayConnsNotOn`), no close reaches the relay (`dead`); later the dead connection's liveness (`agentLinkObserver.ConnDown` -> `silent`, which ends whichever primary the token is bound to then). `Register`'s drop: `resumeToken` -> `retireGoneLocked` on `x-nfltr-agent-link-gone` |
 | `LinkDrop(t)`, `DropAs`, `DropAll` | a link connection closes (park TTL, agent stop, network); the agent's up link redials it (its peerlink Node, `linkBackoff`: finding 30) |
 | `Silent(t, tr)` | a link connection dead past its liveness: link/TCP `agentLinkObserver.ConnDown` -> `agentLink.silent` (ends the primary bound to the token); QUIC's idle timeout (`quicPeer`): `unbind` only |
 | `PathDown` | the agent's TCP path dies (the frame streams' heartbeats, `WatchAgentSession`, take over once no link vouches) |
@@ -346,7 +343,7 @@ sessions (`carriesSessions`, which a rebalance asks before moving it).
 - `LinkOpensAnswered`: an open the relay placed on the link is answered
   by the agent, also on a link in the agent's park between two primaries;
   only an open with no stream for it is refused (finding 42).
-- `DeadRetired` (`HandoffNat.cfg`, lane NATREBIND2): after the agent's
+- `DeadRetired` (`HandoffNat.cfg`): after the agent's
   host lost the address its TCP connections left from (`NetChange`: the
   agent closed them, no close reached the relay, `dead`), no primary of
   the new path holds a token whose dead connections the relay still
@@ -373,7 +370,7 @@ code before), `quic-silent-ends` (`SilenceOnDeadPath`, finding 17: the
 code before), `park-primary-ctx` (`LinkOpensAnswered`, finding 42: the
 agent's code before), `end-async` (`ParkOffered`, finding 43: the
 agent's code before), `keep-dead` (`DeadRetired`, and without it
-`SilenceOnDeadPath`: the code before lane NATREBIND2), `drop-all`
+`SilenceOnDeadPath`: the earlier code), `drop-all`
 (`ResumeKeepsLive`), both on `HandoffNat.cfg`. Witnesses: `WitnessDeadOpen`
 (`DeadRetired`: a session opens on a dead connection),
 `WitnessDropKeptLive` (`ResumeKeepsLive`: a resume drops dead connections
@@ -398,11 +395,11 @@ model (tokens are secrets; defence in depth); its guard is
 | assumption | source |
 |---|---|
 | A bind token is a 128-bit secret only its primary's agent holds | `newBindToken` (crypto/rand); the header goes only to that stream |
-| One agent process per agent id; a second is a takeover | `ConnectAgentTunnel` (relay-server `spec/Replicas.tla`) |
+| One agent process per agent id; a second is a takeover | `ConnectAgentTunnel` (the relay server's `spec/Replicas.tla`) |
 | link/TCP and the frame streams share the agent's TCP path; link/QUIC rides UDP, a path that fails apart (UDP blocked, shorter NAT UDP timeouts) | RFC 9000 §10.1 (QUIC idle timeout), RFC 4787 REQ-5 (UDP mapping timeout) |
 | A dead peer is detected by link's ping liveness on link/TCP, QUIC's idle timeout on QUIC, heartbeats on the frame streams | link `Liveness`; quic-go `MaxIdleTimeout`; `HeartbeatRecvThreshold` |
 | `node.Open` can fail (GOAWAY drain, close, `agentLinkDialWait`); the caller then attaches | peerlink `Node.Open`; `agentLink.open` |
-| A TCP connection whose local address the host lost carries nothing more and no FIN or RST reaches the peer; only the peer's liveness (or keepalive) ends it | measured: nfltr `make test-network-faults` nat-rebind, every long-lived agent back only at the link's 15 s liveness bound (nfltr docs/decisions/network-faults-harness-2026-10-26.md, lane NATREBIND); Linux keeps the socket, its writes queue |
+| A TCP connection whose local address the host lost carries nothing more and no FIN or RST reaches the peer; only the peer's liveness (or keepalive) ends it | measured: nfltr `make test-network-faults` nat-rebind, every long-lived agent back only at the link's 15 s liveness bound; Linux keeps the socket, its writes queue |
 | A connection the agent dials after closing its old ones binds at the relay later than the close plus the gone header's one-way delay (the time cut-off `resumeToken` takes from `x-nfltr-agent-link-gone`) | a TCP dial and the link's handshake take at least one round trip (RFC 9293 §3.5) |
 | An agent whose primary ended registers its next one on a working connection (`Register` is not forced: the model refuses opens offline meanwhile, as designed) | relay `client/agent` `runWithReconnect` (each cycle's TCP tunnel on that cycle's connection: `TestAgentTCPTunnelFollowsReconnect`, finding 42) |
 
@@ -422,15 +419,15 @@ of this repository (a path with `/`); another repository's is named
 | `moveAgent`'s `carriesSessions` check | `core/session/agent_rebalance.go` |
 | `lazyLink` (`open`, `end`, `adopt`, `drainNow`), `linkPark`, the resume header | `relay:client/agent/agent_link.go`, `tcp.go` |
 
-### QAD on the agent link's UDP port (lane DIRECTPATH, 2026-11-11)
+### QAD on the agent link's UDP port
 
 `quicPeer` answers a connection that negotiates ALPN `nfltr-qad/1`
 (`core/session/qad.go`) with the address its packets came from, on one
 unidirectional stream, and closes it; it binds nothing, so the agent
 link's model above is unchanged (no token, no `bind`, no session). It has
 no state of its own to model: one request, one answer, the connection's
-end. What the answer may do is in the direct-path design (nfltr
-`docs/decisions/direct-paths-2026-11-11.md`): it is the relay's word, an
+end. What the answer may do is in the direct-path design (:
+it is the relay's word, an
 endpoint uses it only as a candidate, and link's `spec/DirectPath.tla`
 (`Offer` with another holder, `OnlyPeer`, mutant `no-bind`) and relay's
 `spec/proverif/e2ee_tcp.pv` (queries 21-24) show a forged or withheld
@@ -527,7 +524,7 @@ request at B while the record names B and B does not route yet: finding 45),
 `WitnessReannounced` (a move asked while the record is a re-announce's
 write: finding 49).
 
-`FailB` (MV-5, lane W5-RCORE; `FailBOn`, off in `MoveLive.cfg`, whose
+`FailB` (MV-5; `FailBOn`, off in `MoveLive.cfg`, whose
 `AllAnswered` it would break by design): B's new session ends after it
 took the record. A's renewal finds B's record (superseded: A stops
 renewing) and A refuses the agent, so the
@@ -541,12 +538,12 @@ with it. The agent's next connection is a new session, outside the model.
 | assumption | source |
 |---|---|
 | The in-memory broker's send returns once the message is on the consumer's channel | `broker/broker.go` contract |
-| The directory fences records by Seq; the newest session wins; a read may be stale by one write | relay-server `spec/Replicas.tla` |
-| A peer replica routes by the record it read; its forward can arrive any time later | `dispatcherURL`, the replica link (relay-server `core/replicas`) |
+| The directory fences records by Seq; the newest session wins; a read may be stale by one write | The relay server's `spec/Replicas.tla` |
+| A peer replica routes by the record it read; its forward can arrive any time later | `dispatcherURL`, the replica link (the relay server's `core/replicas`) |
 | B's session may fail after taking the record (`FailB`): the agent reconnects elsewhere, as a new session; requests answer 503 meanwhile (not loss) | finding MV-5 (review) |
 | B's session registers within `agentStreamWait` (1.5 s) of its claim, unless it ends: only local steps (the topic, the subscription, the claim's own `SAdd`) lie between; so `ArriveB` has no timeout step while the record names B's live session | `dispatcher_subscribe.go`, `RouteArriving` (finding 45) |
 | HTTP requests on the agent link do not ride the topic: MOVE_DONE does not order them; they end with the old connection (park TTL 10 s) | `dispatch.go` (link branch releases the lease), relay `client/agent/agent_link.go` |
-| The record lives its TTL (the heartbeat receive threshold) from its last write; the store may restart empty (`Lose`), and each replica re-announces its sessions' records once its marker is gone (`reannounceAll`, relay-server `inventory_epoch.go`) | relay-server `spec/Replicas.tla`; Redis `SET ... PX` |
+| The record lives its TTL (the heartbeat receive threshold) from its last write; the store may restart empty (`Lose`), and each replica re-announces its sessions' records once its marker is gone (`reannounceAll`, the relay server's `inventory_epoch.go`) | The relay server's `spec/Replicas.tla`; Redis `SET ... PX` |
 | A rebalancing move skips an agent the relay counts as carrying TCP sessions (`carriesSessions`, exact by `Handoff.tla` `CarriesExact`); sessions placed after that check are bounded by the agent's `waitIdle` (30 s) | `moveAgent`; relay `client/agent/move.go` |
 
 ### Code map (drift check)
@@ -568,10 +565,10 @@ with it. The agent's next connection is a new session, outside the model.
 
 `Presence.tla` models the presence feed (`presence.go`) of one agent on
 two replicas sharing the directory and a Redis pub/sub bus
-(relay-server `redisbus`), with the label update (`UpdateAgentLabels`),
+(the relay server's `redisbus`), with the label update (`UpdateAgentLabels`),
 the record renewal (`dispatcher_inventory_refresh.go`) and one watcher
 (github.com/nfltr/relay `client/presenceclient` `Wait`, then a re-list:
-the cursor first, then the snapshot from relay-server `myAgents`, through
+the cursor first, then the snapshot from the relay server's `myAgents`, through
 presence `ListAgents` or `/api/v1/my/agents`, which the nfltr hub's slot
 wait reads; `Snap` is either). The
 feed is a wake signal, not an event log: no consumer applies events, a
@@ -580,7 +577,7 @@ watcher whose snapshot differs from what a list answers now is owed a
 wake (its cursor is behind the feed, a change is still to be published or
 delivered, its replica's subscription is down and its resync comes, or its
 replica is down). Event order across replicas does not matter for it.
-The agent's sessions are ordered by Seq as `Move.tla` and relay-server
+The agent's sessions are ordered by Seq as `Move.tla` and the relay server
 `Replicas.tla` give them (the newest session holds the record; an older
 one ends); the bus loses every message in flight with the subscription
 (Redis drops a slow subscriber's buffer, restarts), and the
@@ -596,20 +593,20 @@ agents the nfltr hub places work on), `ConnectHTTP` agents and TCP-only
 writes its record, then publishes its up; each releases, then publishes
 its down once no session of it is listed here (finding 29).
 The relay-core fixes of findings 8, 10, 13 and 25-27 reach the hosted
-relay with the next promote-chain round (relay-server requires
+relay with the next promote-chain round (the relay server requires
 relay-core v0.7.2, which has none of them; review r2 F8).
 
 | action | Go |
 |---|---|
 | `Connect`, `End`, `Supersede` | `ConnectAgentTunnel`: `claimAgentRecord`, `notifyUpstreamRegistered`; `ConnectHTTP` (`Presence.up` after `Agents.Store`; `DeregisterAgent`), `ConnectTCP`; their teardowns `releaseAgentRecord`, `departed`, `publishDeparture`; a renewal's `directory.ErrSuperseded` |
 | `Renew` (`RenewWrite`) | `refreshAgentInventoryOnInboundActivity`, `renewAgentRecord`, `PutSession` renew |
-| `Update` (`UpdateWrite`), `Apply`, `UpdateRecv`, `UpdateApply` | `UpdateAgentLabels` (relay-server `serveUpdateLabels`); with `InFlight` the request received on a stream (`rpcclient.SourceSession`), applied under the stream's record lock only to that session (finding 14); a `ConnectHTTP` agent's `LabelUpdate` frame (`processHTTPInput`, `applyLabelUpdate`), applied only while its stream is not marked ended |
+| `Update` (`UpdateWrite`), `Apply`, `UpdateRecv`, `UpdateApply` | `UpdateAgentLabels` (the relay server's `serveUpdateLabels`); with `InFlight` the request received on a stream (`rpcclient.SourceSession`), applied under the stream's record lock only to that session (finding 14); a `ConnectHTTP` agent's `LabelUpdate` frame (`processHTTPInput`, `applyLabelUpdate`), applied only while its stream is not marked ended |
 | `Publish`, `PublishFail`, `Deliver` | `presenceOutbox` (`publish`, `requeue` on a failed send), `BindBus`'s subscriber: `bump` |
 | `Drop`, `Resubscribe` | Redis dropping a subscriber, go-redis resubscribing; redisbus's empty payload, `presenceFeed.resync` |
 | `Wake`, `Cursor`, `Snap` | `presenceFeed.Watch` answering, `ListAgents` (`Presence.Cursor`, `myAgents`) or `handleMyAgents` |
-| `UpdateFail`, `EndFail`, `Lose` | a failed record write (`UpdateAgentLabels`, `releaseAgentRecord`); the store losing a live session's record (Redis restarted empty, renewals failing past the TTL; relay-server `inventory_epoch.go`: `reannounceAll`) |
+| `UpdateFail`, `EndFail`, `Lose` | a failed record write (`UpdateAgentLabels`, `releaseAgentRecord`); the store losing a live session's record (Redis restarted empty, renewals failing past the TTL; the relay server's `inventory_epoch.go`: `reannounceAll`) |
 | `LateDown` | `departed`'s second down a TTL after a failed release |
-| `Sweep` | relay-server `inventory_epoch.go` `noteReplicas`, `presence_resync.go` `resyncBus` |
+| `Sweep` | The relay server's `inventory_epoch.go` `noteReplicas`, `presence_resync.go` `resyncBus` |
 | `CrashR`, `Expire` | a replica gone without its teardown; a record's TTL (its replica gone, or a failed release's leftover) |
 | `OtherClaim` | mutant `shared-counter` only: a claim of the agent's other record taking the same counter (finding 34, the code before) |
 
@@ -655,7 +652,7 @@ a0154c2 fixed), `silent-rewrite`, `no-late-down` (27),
 stream on the same replica, review r2 F9: the old stream's teardown
 released the agent's record whatever session it named, the code before
 2a1cf33; the new session's renewal wrote it back unannounced),
-`update-after-end` (lane HEALTHLABEL: a `ConnectHTTP` agent's
+`update-after-end` (a `ConnectHTTP` agent's
 `LabelUpdate` frame, which the stream's receive loop drains after the
 session ended, applied then: its fenced write brings back the ended
 session's record, `NoResurrect`; the design marks the stream ended
@@ -679,14 +676,14 @@ every action but those only a mutant or a larger config enables
 | Messages of one publisher reach a subscriber in publish order | Redis docs, "Pub/Sub" (one connection, in order) |
 | PUBLISH can fail or time out on the publisher alone while peers stay subscribed, and succeeds again eventually (`PresenceLive.cfg`) | go-redis `Publish` error; redisbus `Bus.Publish` |
 | A dropped subscription is followed by a resubscription, whose confirmation redisbus turns into a resync (empty payload), in order before later messages | go-redis `PubSub` reconnect; redisbus `Resync` |
-| A directory write may fail (`MaxFail`); the store may lose a live session's record; relay-server's epoch tick (every 5 s) then has every session here rewrite its record (`Lose` sets `stale` at once: the 5 s gap is unmodelled) | relay-server `inventory_epoch.go`, `Replicas.tla` |
+| A directory write may fail (`MaxFail`); the store may lose a live session's record; the relay server's epoch tick (every 5 s) then has every session here rewrite its record (`Lose` sets `stale` at once: the 5 s gap is unmodelled) | The relay server's `inventory_epoch.go`, `Replicas.tla` |
 | A record expires at its TTL after its last write: a timer one TTL after a failed release fires after it (`LateDown` waits for `Expire`) | Redis `EXPIRE`; `departed` |
-| The newest session (by Seq) holds the record; an older one is superseded at its next renewal | `Move.tla`, relay-server `Replicas.tla` |
+| The newest session (by Seq) holds the record; an older one is superseded at its next renewal | `Move.tla`, the relay server's `Replicas.tla` |
 | The Seq counter is the record's own: the dispatcher record (`ConnectAgentTunnel`, `ConnectHTTP`) and the streamer record (`ConnectTCP`) count apart (finding 34) | `core/directory/session.go` `seqKey` |
-| A replica crash takes its streams with no teardown; a graceful stop runs the teardowns with the outbox and the subscriber still bound (until the composition's `After`, finding 26), so it is a sequence of `End`s | `CrashR`; compose `Composition.Run`, relay-server `Composition` |
-| A crashed replica's marker expires within 30 s (`inventoryEpochTTL`); its records within their TTL of its last renewal, so a resync one TTL after another replica sees the marker gone follows them (`Sweep` waits for `Expire`); a replica starting resyncs once a TTL after its first look | relay-server `inventory_epoch.go` |
+| A replica crash takes its streams with no teardown; a graceful stop runs the teardowns with the outbox and the subscriber still bound (until the composition's `After`, finding 26), so it is a sequence of `End`s | `CrashR`; compose `Composition.Run`, the relay server's `Composition` |
+| A crashed replica's marker expires within 30 s (`inventoryEpochTTL`); its records within their TTL of its last renewal, so a resync one TTL after another replica sees the marker gone follows them (`Sweep` waits for `Expire`); a replica starting resyncs once a TTL after its first look | The relay server's `inventory_epoch.go` |
 | The watcher's cursor, its long-poll and its re-list reach one replica (another one answers reset: a re-list, safe since the write precedes the publish) | presence.proto; review F10 |
-| A watcher re-lists on any wake (no event is applied); `ListAgents` takes the cursor before the snapshot | relay `client/presenceclient` `Wait`; relay-server `my_agents.go` |
+| A watcher re-lists on any wake (no event is applied); `ListAgents` takes the cursor before the snapshot | relay `client/presenceclient` `Wait`; the relay server's `my_agents.go` |
 
 ### Code map (drift check)
 
@@ -702,7 +699,7 @@ every action but those only a mutant or a larger config enables
 | `disconnectAgent` (the reaper's End) | `core/session/dispatcher_stale_agents.go` |
 | the presence trace recorder (`TracePresence.tla`) | `core/session/trace_presence_on.go` |
 | `PutSession`, `DeleteSession` | `core/directory/session.go` |
-| the bus, the gateway, `ListAgents`, `handleMyAgents`, the bus's context, `noteReplicas`, `resyncBus`, the watcher | relay-server `redisbus`, `presence.go`, `my_agents.go`, `server_run.go`, `inventory_epoch.go`, `presence_resync.go`; `relay:client/presenceclient` |
+| the bus, the gateway, `ListAgents`, `handleMyAgents`, the bus's context, `noteReplicas`, `resyncBus`, the watcher | The relay server's `redisbus`, `presence.go`, `my_agents.go`, `server_run.go`, `inventory_epoch.go`, `presence_resync.go`; `relay:client/presenceclient` |
 
 ## Directory.tla: an agent's session records in the directory
 
@@ -719,8 +716,8 @@ and a claim whose counter step fails (`ClaimNoSeq`: the store unreachable;
 ConnectTCP goes on with a session without a Seq, which renews and ends by
 its start time alone, finding 37). The dispatcher's record declares a
 service under an nf1 rendezvous id, so the model also keeps `idx`, the
-agent in that id's index set (`inventory:nf1:<rid>`, nfltr
-`docs/decisions/nf1-index-atomic-2026-11-14.md`): a record's write adds
+agent in that id's index set (`inventory:nf1:<rid>`:
+a record's write adds
 it in the same store step (`Cache.SetAddIf`), its own delete removes it in
 the delete's step (`Cache.DelIf`), and a read prunes it, in one step,
 only while there is no record (`Prune`). Another agent declaring the same
@@ -742,9 +739,9 @@ renewal) is one call (`Cache.SetAddIf`, finding 38: before it, a renewal
 was a GET, then a SET), `DeleteSession` and the prune one each
 (`Cache.DelIf`, finding 47). A claim here takes its Seq and writes in one
 step, so its write's check (never over a later claim's record) always
-holds; relay-server `Replicas.tla` splits the two (`ClaimIncr`,
+holds; the relay server's `Replicas.tla` splits the two (`ClaimIncr`,
 `ClaimSet`) and checks that check (its finding 2). The replicas, the
-epoch and the re-announce are relay-server `Replicas.tla`'s.
+epoch and the re-announce are the relay server's `Replicas.tla`'s.
 
 Invariants (`Directory.cfg`, `make spec`, 724,236 states (183,262
 distinct), 11 s): `SupersededByNewer` (a session yields only to
@@ -760,12 +757,12 @@ renewal finding a newer session's record keeps it), `WitnessEndKeeps`,
 `WitnessTie`, `WitnessStaleMember`: a member whose record lapsed). Mutants
 (`make spec-mutants`), each caught: `renew-resurrects` (finding 13),
 `shared-counter` (34), `seq-only` (36: the code before its fix),
-`seq-tie` (relay-server finding R7, the Seq compared alone),
+`seq-tie` (the Seq compared alone),
 `delete-any`, `seqless-by-pod` and `seqless-masks-counter` (37: the code
 before its fix), `prune-get-srem` (47: the prune's GET then SREM breaks
-`IndexComplete`), `renew-get-set` (38, relay-server finding 3: the
+`IndexComplete`), `renew-get-set` (38: the
 renewal's GET then SET; a claim between them is overwritten, 5 states
-deep, `NoResurrect`), `delete-get-del` (relay-server finding 1b, the code
+deep, `NoResurrect`), `delete-get-del` (the code
 before finding 47: a claim between an end's GET and its DEL is deleted,
 `DeleteOwn`), `renew-yields` (a renewal yielding to any other record,
 `SupersededByNewer`); the two-call mutants run without the store loss.
@@ -795,9 +792,9 @@ replay found finding 36. Regenerate the walks when the spec changes.
 
 | assumption | source |
 |---|---|
-| Each store call (GET, SET, DEL, INCRBY, and the compound `SetAddIf`, `DelIf`) is atomic and linearizable: `SetAddIf` reads the record and the Seq counter and writes in one step (finding 38) | Redis docs, "Transactions" (single commands, MULTI/EXEC, WATCH aborting EXEC when the key changed; relay-server `RedisCache`); `MemoryCache` (one mutex) |
+| Each store call (GET, SET, DEL, INCRBY, and the compound `SetAddIf`, `DelIf`) is atomic and linearizable: `SetAddIf` reads the record and the Seq counter and writes in one step (finding 38) | Redis docs, "Transactions" (single commands, MULTI/EXEC, WATCH aborting EXEC when the key changed; the relay server's `RedisCache`); `MemoryCache` (one mutex) |
 | A key expires at its TTL after its last write; a counter (`seqTTL`, 30 days) outlives every record | Redis `EXPIRE`; `MemoryCache.liveLocked` |
-| A store that restarts empty loses records and counters together (`StoreLoss`, once) | Redis without persistence; relay-server finding R7 |
+| A store that restarts empty loses records and counters together (`StoreLoss`, once) | Redis without persistence; the relay server finding R7 |
 | Start times (`Since`) of an agent's sessions are distinct; their order only breaks a Seq tie, so a skewed clock picks which of two tied sessions yields, never whether one does | `Session.Newer` |
 | A session has a Seq unless its claim's counter step failed (`ClaimNoSeq`, the streamer's record only: ConnectTCP's claim is not fatal); a record with neither Seq nor start time (the relay's own agent's `SetIP`) is not modelled | `ClaimSession`, `dispatcher_tcp.go` |
 
@@ -814,8 +811,7 @@ replay found finding 36. Regenerate the walks when the spec changes.
 ## NF1Claim.tla: which agent an nf1 address reaches
 
 `NF1Claim.tla` models the agents whose records declare one capability
-address's rendezvous id and an open of that address (nfltr
-`docs/decisions/nf1-risks-2026-11-14.md`, lanes NF1RISKS, NF1ROUTE). Agents are agent ids: a reconnect or a replica takeover of
+address's rendezvous id and an open of that address. Agents are agent ids: a reconnect or a replica takeover of
 one agent replaces its own record (`Claim` again; `Directory.tla` checks
 that record), so a second record of a rid is always a second agent.
 `Holders` hold the address's server key (the owner's servers: a copy of
@@ -834,10 +830,10 @@ claim first and falls back to the next when a dial finds the agent gone.
 | `Prune(a)` | `NF1Agents`'s prune (`ipInventory.prune`, `Cache.DelIf` on no record) |
 | `Snap`, `Read(a)` | `NF1Agents`: `SInter` of the set, then `Get` of each member |
 | `Decide`, `Next1`, `Dial` | `NF1Agents` orders the members read newest claim (`Session.Since`) first; `openNF1`: no member, not served; else `AgentServices` and `OnwardWithRetry` in that order, the next on a failed dial |
-| `Answer` | `nf1Leg`'s `Answered`: the agent's own answer, or, its leg's link refusal or the connection's end, `NF1NotServed` (lane PIPERESET2) |
+| `Answer` | `nf1Leg`'s `Answered`: the agent's own answer, or, its leg's link refusal or the connection's end, `NF1NotServed` |
 | `Replace(a)` | a new connection of the agent id declaring another address (`takeOverSession`, `ClaimSession` of its declaration) |
 | `Register(a)`, `strm`, `pend` | the new connection's primary `ConnectTCP` stream registers (`RegisterStream`, `enterRotation`): the rids it declared with their proofs (`tcpAgentStream.nf1`, `declaredServices`) |
-| `Routes`, `Waits` | `nf1Stream` (via `onwardLocal`, also `ServeLinkTCP`): the agent's newest primary only when it declared the rid; else wait for the next registration, bounded by `agentStreamWait` (lane NF1ROUTE) |
+| `Routes`, `Waits` | `nf1Stream` (via `onwardLocal`, also `ServeLinkTCP`): the agent's newest primary only when it declared the rid; else wait for the next registration, bounded by `agentStreamWait` |
 | `Reset` | the open answered; the next open |
 
 Invariants (`NF1Claim.cfg`, two holders, one address holder, five claims,
@@ -855,14 +851,14 @@ NF1RISKS: `NoFalseNotServed`, 7), `no-fallback` (the first failed dial
 answers not served: `NoFalseNotServed`, 9), `refuse-second` (the rejected
 rule, a declaration refused while another agent's record is live:
 `NoHolderRefused`, 3), `route-by-id` (`RouteSound`, 7) and `no-wait`
-(`NoFalseNotServed`, 6) (lane NF1ROUTE, below). Witnesses, each reached: `WitnessTwoServing` (two
+(`NoFalseNotServed`, 6) (below). Witnesses, each reached: `WitnessTwoServing` (two
 holders' records live), `WitnessRoutedAmongTwo`, `WitnessFallback` (a
 dial fell back to an older claim), `WitnessRefused` (the address holder's
 declaration refused), `WitnessNotServed` (a member read live, gone by the
 dial), `WitnessWindow` (an open's candidate in the replacement window). The order among holders is not an invariant: TLC finds none broken
 with the oldest claim first.
 
-The agent's answer (lane PIPERESET2, 2026-11-21): the dial reaches a live
+The agent's answer: the dial reaches a live
 agent, which answers the open itself (FeatureChain); an agent gone before
 it answered (its link ended at its stop) left the relay passing its leg's
 link refusal on ("connection lost": nf1.Dial's "relay unreachable",
@@ -874,7 +870,7 @@ client's first bytes went to that leg), so `NoFalseNotServed` excludes a
 lost answer: with a second live holder that open answers not served and
 the client's next dial reaches it.
 
-The replacement window (lane NF1ROUTE, 2026-11-26, design
+The replacement window (2026-11-26, design
 `docs/decisions/nf1-route-declaring-connection-2026-11-26.md`): a new
 connection of an agent id writes its record (ConnectHTTP) before its
 ConnectTCP stream registers, and until then the agent's newest stream is
@@ -908,8 +904,7 @@ open answers not served. A replaced connection that declared the same rid
 ## NF1Anon.tla: an nf1 address served with no account
 
 `NF1Anon.tla` models an `nf1` address served with no account on either
-side (nfltr `docs/decisions/nf1-anon-2026-11-16.md`, lane NF1ANON; code
-lane NFA1: `core/nf1anon`, its traces below). The owner's rule: such a session's bytes go peer to peer; the
+side (code: `core/nf1anon`, its traces below). The owner's rule: such a session's bytes go peer to peer; the
 relay carries its signalling (the rendezvous answer, TLS, the proof, the
 control exchange) and never its bulk. The relay cannot tell the two apart
 (both are ciphertext), so it counts every byte of an anonymous session's
@@ -933,7 +928,7 @@ proof, unchanged).
 | `Open(s, v, r)` | `serveNF1Session` (r = nf1: a data connection's open, or a browser's WebSocket, `nf1ws.go`; `Registry.Leg`); every other route (`Reach`, `A2AReaches`: HTTP ingress, listings, A2A) refuses an `nf1anon` agent (r = keyed) |
 | `Relay(s)` | the budgeted onward leg of an anonymous session (`frontend/connect` `budgeted`, `Leg.Take`): what fits both budgets is carried, then the leg is aborted both ways with `ERROR_REASON_ACCOUNT_REQUIRED` |
 | `TimeCut(s)` | the anonymous leg's time limit (the same abort) |
-| `Deliver(s)`, `JoinEnd(s)` | a cut (`Cut`, `TimeCut`) aborts the agent's leg, then the client's (`budget.cut`); the client's end is that abort (`Deliver`) or the join's copy toward it ending first at the aborted agent leg (`JoinEnd`), which passes on the budgeted leg's Read: the cut's abort, link's own end of a session aborted here (link spec/LinkSession.tla `GEnds` "here", lane LINKABORT; relay-core's `budget.ended` workaround deleted) |
+| `Deliver(s)`, `JoinEnd(s)` | a cut (`Cut`, `TimeCut`) aborts the agent's leg, then the client's (`budget.cut`); the client's end is that abort (`Deliver`) or the join's copy toward it ending first at the aborted agent leg (`JoinEnd`), which passes on the budgeted leg's Read: the cut's abort, link's own end of a session aborted here (link spec/LinkSession.tla `GEnds` "here"; relay-core's `budget.ended` workaround deleted) |
 | `Punch(s)`, `Direct(s)`, `Lose(s)` | the peers' direct path (relay `client/agent` `DirectSession`, link `DirectPath.tla`): the relayed leg is released at the move |
 | `Reattach(s)` | a relayed re-attach (`A`): a new nf1 open, budgeted like the first |
 | `GiveUp(s)` | the SDK's direct-required bound: the client aborts with the same reason |
@@ -966,7 +961,7 @@ the anonymous agent and carries no budget: `LegBounded`, 6), `no-time-limit`
 (`LeavesRelay`, 10), `join-clean-end` (the join passes the aborted agent
 leg's local clean end to the client ahead of the cut's abort, which reads
 it as a cut in transit: `TypedFailure`, 5; relay-core v0.16.5,
-`TestNF1AnonLegTime` on a loaded runner, lane ANONLEG). Witnesses, each reached: `WitnessDirectDone` (an
+`TestNF1AnonLegTime` on a loaded runner). Witnesses, each reached: `WitnessDirectDone` (an
 anonymous transfer done with its bulk direct), `WitnessCut`,
 `WitnessAccountRelayed` (an account's session carries more than the leg
 budget relayed and completes), `WitnessReattachCut`, `WitnessRenewed` (a
@@ -978,9 +973,9 @@ registration expired and the server registered again),
 | assumption | source |
 |---|---|
 | the relay sees every byte of a relayed leg and can abort it both ways with a reason | link `ForwardConfig`/`Abort` (`docs/design/chaining.md`), relay-core `session_chain.go` |
-| a direct path's bytes never cross the relay | relay `client/agent` direct paths, link `spec/DirectPath.tla`; measured: 6.8 KB of 4.9 GB relayed (nfltr `nf1-direct-2026-11-14.md`) |
+| a direct path's bytes never cross the relay | relay `client/agent` direct paths, link `spec/DirectPath.tla`; measured: 6.8 KB of 4.9 GB relayed |
 | a connection's principal ends at its `NotAfter` | `core/identity` (`Principal.NotAfter`, `Hold`) |
-| the budgets count per replica, as every nf1 cap (N replicas: N x) | nfltr `nf1-risks-2026-11-14.md` Risk 2 |
+| the budgets count per replica, as every nf1 cap (N replicas: N x) |  |
 
 The address budget is the source's bucket at an instant: its refill
 (`nf1.anon.bucket_rate`, bytes a second) is outside the model, so over a
@@ -1023,8 +1018,8 @@ Lose and Reattach are the peers' (the relay sees a re-attach as a new open).
 ## NF1Cap.tla: the owner's daily cap on an nf1 address's relayed bytes
 
 `NF1Cap.tla` models the cap an address's owner sets on what strangers'
-sessions may relay through the relay each day (nfltr
-`docs/decisions/nf1-relay-cap-2026-11-25.md`, lane ANONCAP). An address
+sessions may relay through the relay each day (.
+An address
 served with an account: its owner pays for every relayed byte of its
 sessions, whoever opens them (`OpenMeter`), so a leaked address could cost
 the owner bytes bounded only by the session caps and the balance. The
@@ -1090,7 +1085,7 @@ a higher cap cut after the lowering), `WitnessNextDay`.
 | a direct path's bytes never cross the relay | relay `client/agent` direct paths, link `spec/DirectPath.tla` |
 | the client's principal (its account, or none) is the data connection's, fixed for its sessions | `frontend/connect` `serveData` (`Caller`) |
 | the agent's labels are set only by its own authenticated connection | relay-core `core/session` `UpdateAgentLabels`, the agent record (`directory.Value.Labels`) |
-| the counter is per replica and in memory, as every nf1 cap (N replicas: N x; a replica restart starts the day again) | nfltr `nf1-risks-2026-11-14.md` Risk 2 |
+| the counter is per replica and in memory, as every nf1 cap (N replicas: N x; a replica restart starts the day again) |  |
 | the day is the relay's clock's UTC day | `time.Now().UTC()` |
 
 ### NF1Cap traces
@@ -1129,12 +1124,12 @@ constant (`TestNF1RelayCap`).
 ## KeyAccount.tla: accounts of a key-file relay
 
 `KeyAccount.tla` models the key file of a relay without a database
-(`keyfile`, lane KEYACCT, nfltr/nfltr
-`docs/decisions/tenants-reach-policy-2026-11-07.md`): each line is a
+(`keyfile`:
+each line is a
 machine (an id the file assigns, never reused), a name, an account and the
 key its certificates certify. A machine joins only with a single-use code
-(`MintCode`, `Enrol`; lane L5, nfltr/nfltr
-`docs/decisions/api-key-cut-2026-11-15.md` "L5 SELFHOST design"): a code
+(`MintCode`, `Enrol`:
+a code
 minted without `--account` makes it its own account, whose id is that
 first machine's; `--account X` joins the account of X, a machine the file
 holds. The provider's owner is the line's account, so relay-core Reach
@@ -1147,7 +1142,7 @@ steps run under the key manager's lock, which every `Enrol` holds, so no
 enrolment lands between a reload's read and its apply; revoking an account's first machine leaves the
 account to the others. `Reissue` renews or rotates a machine's key, and
 `Authenticates(m, k)` is the provider's certificate check (the line is
-live and binds the leaf's key). The API key cut (lane L4S) removed the
+live and binds the leaf's key). The API key cut removed the
 key lines and their actions `Generate` and `Join` (`keys generate`): no
 line holds a bearer secret, and the provider authenticates certificates
 only.
@@ -1197,8 +1192,8 @@ account at once), `WitnessNameInTwoAccounts`, `WitnessCodeJoins`, `WitnessRevoke
 `TestCodeJoinsAccount`, `TestTokenIsNotACredential` (no token
 authenticates, not even a machine's public key DER).
 
-**The admin's sign-in** (lane SIGNINJOIN; nfltr/nfltr
-`docs/decisions/first-five-budget-2026-11-29.md` "Part C"). `SignIn(t, m,
+**The admin's sign-in** (.
+`SignIn(t, m,
 k)`: on a relay run with `--sign-in`, the enrol route takes an ID token `t`
 instead of a code; `t` is `<<relay, key>>` as the relay sees it (`"me"`:
 its IdP's `iss`, its client id in `aud`, the admin e-mail, a good signature
@@ -1222,7 +1217,7 @@ admin code each time; caught by `EnrolCodeSingleUse` and, without it, by
 | action | Go |
 |---|---|
 | `EnrolBy(c, m, k, reuse)` | `Enrol`'s step with the code's reuse as a parameter (`Enrol`: mutant `code-reuse`; `SignIn`: mutant `signin-replay`), `KeyManager.Enrol` |
-| `SignIn(t, m, k)` | relay-server `internal/adapters/inbound/relay/keyfile_signin.go` (the enrol route with `token`: `provider/oidc` verifies `t`, `appenrol.CheckNonce` the key, then `KeyManager.Enrol` with `admin-enrol-code`) |
+| `SignIn(t, m, k)` | The relay server's `internal/adapters/inbound/relay/keyfile_signin.go` (the enrol route with `token`: `provider/oidc` verifies `t`, `appenrol.CheckNonce` the key, then `KeyManager.Enrol` with `admin-enrol-code`) |
 
 | assumption | source |
 |---|---|
@@ -1268,22 +1263,21 @@ outside the code's account, a name twice in an account.
 ## AccountLimit.tla: an account's own connection limits
 
 `AccountLimit.tla` models one relay replica's limiter of visitor
-connections per account (`platform/connlimit` `Accounts`, lane CONNLIMIT,
-nfltr/nfltr `docs/decisions/relay-plan-conn-limits-2026-11-08.md`), past
+connections per account (`platform/connlimit` `Accounts`), past
 the per-source flood floor (`connlimit.Wrap`): once an E2EE share's agent's
 owner is known, a connection counts against that account in total and
 against (account, source address): open connections and a token bucket of
 new ones, under the limits of the plan revision the replica holds. The plan
-is one value in the accounts store (relay-server's global settings); a
+is one value in the accounts store (the relay server's global settings); a
 change is a new revision that the replica applies when the accounts
-journal says so (relay-server `spec/Journal.tla` bounds when). Counts are
+journal says so (the relay server's `spec/Journal.tla` bounds when). Counts are
 per replica, in memory; a replica is modelled alone, as two replicas are
 two copies of this model sharing only the plan.
 
 | action | Go |
 |---|---|
-| `ChangePlan(p)` | the accounts service saves the global settings' `conn_limits` (relay-server `UpsertGlobalSettings`, `GlobalSettingsChanged`) |
-| `Apply` | relay-server `reloadGlobalSettings` -> `Accounts.SetPlan` |
+| `ChangePlan(p)` | the accounts service saves the global settings' `conn_limits` (the relay server's `UpsertGlobalSettings`, `GlobalSettingsChanged`) |
+| `Apply` | The relay server's `reloadGlobalSettings` -> `Accounts.SetPlan` |
 | `Refill(a)`, `RefillSource(k)` | time passing in a `rate.Limiter` (`platform/ratelimit`) |
 | `Admit(a, s)` | `Accounts.Admit` admitting (`TCPDispatcher.AdmitVisitor` from `frontend/sni` `routeE2EE`); `Limiter.Ready` gives a bucket the held plan's rate and burst first |
 | `Refuse(a, s)` | `Accounts.Admit` refusing: `refuseTLS` (a TLS alert), `VisitorRefused` |
@@ -1317,7 +1311,7 @@ Environment assumptions:
 |---|---|
 | a `rate.Limiter` whose burst is lowered caps its tokens at the new burst at its next read | golang.org/x/time/rate `advance` (`tokens > burst`) |
 | `sync.OnceFunc` runs its function once however often called | Go `sync` docs |
-| the global settings change reaches every replica (journal poll, bus, the service's POST) | relay-server `spec/Journal.tla` |
+| the global settings change reaches every replica (journal poll, bus, the service's POST) | The relay server's `spec/Journal.tla` |
 
 ### Code map (drift check)
 
@@ -1330,8 +1324,8 @@ Environment assumptions:
 
 ## Failover.tla: an agent and its clients with several relays
 
-`Failover.tla` is a design (lane RELAYFAILOVER, nfltr/nfltr
-`docs/decisions/relay-failover-2026-11-08.md`). The endpoint's half is
+`Failover.tla` is a design (.
+The endpoint's half is
 code (lanes RFRELAYID, RFDEDUPE: `Accept`, the Welcome's `relay_id`, and
 its recorder, code map below); the agent's and the client's are not yet
 (RFAGENT, RFCLIENT: the Go column names what those lanes will write), and
@@ -1368,7 +1362,7 @@ after a full walk. One share, issued by cluster B (`Share = TRUE`).
 | `Lapse(c)` | the record's TTL (`Directory.tla` `Expire`) |
 | `Crash(e)`, `Restart(e)`, `Cut(e)`, `Heal(e)` | the environment |
 | `Skip(s)`, `Send(s)`, `Arrive(s)`, `Answer(s)`, `Timeout(s)`, `Rewalk(s)`, `HoldEnds(s)` | relay `client/rpcclient` data-connection open walk (nfltr `transportcli` dial, mappings, `tcp-connect`), `frontend` routing (`dispatcherURL`) |
-| `Visit(e)`, `Revoke` | the share gate (relay-server shares) |
+| `Visit(e)`, `Revoke` | the share gate (the relay server shares) |
 
 Invariants (`Failover.cfg`, one session, two faults, `make spec`: 712,785
 states (159,931 distinct), depth 25, 38 s at load 4, 4 min at load 80;
@@ -1446,8 +1440,7 @@ moves within (RFAGENT), or the new endpoint refuses it.
 
 ## Takeover.tla: a second registration of an agent ID
 
-`Takeover.tla` (lane SERVEDUP, nfltr `docs/reports/cli-ux-2026-11-19.md`
-finding 5) models the processes that register one agent ID (`nfltr up`,
+`Takeover.tla` models the processes that register one agent ID (`nfltr up`,
 `nfltr cat serve`) and the rule for a second one. The relay's half is the
 existing rule: another credential is refused (`AlreadyExists`); the same
 credential takes the agent over, newest wins, and the replaced stream is
@@ -1495,7 +1488,7 @@ caught: `silent-replace` (the relay does not tell the replaced stream:
 while it holds a session: `NoFalseRefusal`). Witnesses, each violated:
 `WitnessRefused`, `WitnessReplaced`, `WitnessOtherCred`,
 `WitnessStaleTakeover` (a restart takes over its dead predecessor's
-session). Re-attach (lane DRAINROUTE, nfltr's
+session). Re-attach (nfltr's
 `TestOrgTakeoverKeepsOpenStream` under a lost direct path): a client's
 stream taken before a takeover stays reachable until its holder's drain
 ends, `ReattachReachesHolder` (a re-attach is refused only once its holder
@@ -1512,7 +1505,7 @@ nginx `proxy_next_upstream`); the OPEN is idempotent until answered. Tests: `cor
 `TestConnectHTTPTakeover`; nfltr `upcli` `TestUpRefusesASecondHolder`,
 `TestHeldExit`, `catcli` `TestServeRefusesASecondHolder`.
 
-Traces (lane SERVEDUP2, `make spec-traces`): the relay's half.
+Traces (`make spec-traces`): the relay's half.
 `core/session/trace_takeover_on.go` (`-tags relaytrace`) writes, per agent
 ID of a dispatcher, `takeover-<agent>-<n>.ndjson`: each `ConnectHTTP` is a
 process; its takeover decision in `takeOverSession` (`Connect`, or
@@ -1553,7 +1546,7 @@ Environment assumptions:
 
 ## AgentReplace.tla: which stream a new session takes while an agent's connection is replaced
 
-`AgentReplace.tla` (lane AGENTREPLACE, design
+`AgentReplace.tla` (design
 `docs/decisions/agent-replacement-routing-2026-11-26.md`; found by lane
 NF1ROUTE's sibling audit) models the connections of one agent ID on one
 relay, each one relay SDK `connectOnce` carrying its connection id
@@ -1603,7 +1596,7 @@ replaced primary never ended by the relay, a replaced connection's late
 connection's commit), `WitnessLateRefused`, `WitnessOffline`,
 `WitnessServedAfterReplace`, `WitnessCleared`. A client below generation 4
 sends no id: its connections are one connection here, today's routing.
-Open: the code and its trace recorder (code lane L3 of the decision doc:
+Open: the code and its trace recorder (
 `trace_agentreplace_on.go`, `spec/TraceAgentReplace.tla`).
 
 Environment assumptions:
@@ -1626,8 +1619,7 @@ Environment assumptions:
 
 ## HTTPPool.tla: the HTTP keep-alive pool to an agent
 
-`HTTPPool.tla` (lane HTTPPOOL, found by LINKFAULTS: nfltr
-`docs/decisions/link-v1-gate-2026-11-20.md` "Network faults") models the
+`HTTPPool.tla` models the
 relay's keep-alive pool of HTTP sessions to one agent (`agentHTTP`'s
 `http.Transport`, `frontend/http/agent_http_link.go`) against what the
 directory names for the agent: its current primary stream
@@ -1696,7 +1688,7 @@ Environment assumptions:
 | the agent holds one QUIC connection to its relay and dials another only once its own is unusable (closed, or told to go away) | link `peerlink/quiclink` `Node.pick` (`peerConns.c`, `usable`); relay `client/agent` `agent_link.go` (`dialQUICNode`) |
 | a token's link/TCP connections may be several at once | link `peerlink` `Node` pool; `agentLinkMaxConns` |
 | a closed session's pending and next reads fail at once; net/http drops an idle connection whose read fails, and retries a replayable request on a reused one that failed before a response | quic-go stream semantics; `net/http` `persistConn.readLoop`, `shouldRetryRequest` |
-| a newer primary of an agent takes its new sessions (`Streams`) | `enterRotation` (`Handoff.tla`, relay-server `spec/Replicas.tla` R9) |
+| a newer primary of an agent takes its new sessions (`Streams`) | `enterRotation` (`Handoff.tla`, the relay server's `spec/Replicas.tla` R9) |
 
 ### Code map (drift check)
 
@@ -1709,7 +1701,7 @@ Environment assumptions:
 
 ## Layer contract: what the layer above may assume
 
-relay-server (its `spec/Replicas.tla`), the relay's clients and the agent
+The relay server (its `spec/Replicas.tla`), the relay's clients and the agent
 SDK may assume these of relay-core, and only these; each is checked by
 the named invariant or property (`make spec`, `spec-liveness`), its
 mutants (`make spec-mutants`) and, where it says so, traces of the real
@@ -1734,13 +1726,13 @@ GOAWAY drain), not its internals.
 | A label update lands only on the session it came on | `OwnUpdate` | yes (the update; the fence by `TestUpdateAgentLabelsFromAReplacedConnection`) |
 | A session yields only to a newer session of its own record; a record never names a session older than a claimed one (until the store loses its counters); a record goes only with its own session, its TTL or the store | `Directory` `SupersededByNewer`, `NoResurrect`, `DeleteOwn`, `NoPingPong` | by model-based test (`TestDirectoryModelWalks`) |
 | A renewal or a claim never writes over a newer session's record (one store step); the agent's latest session's renewal writes its own record | `Directory` `NoResurrect`; `DirectoryHeal.cfg` `Heals` | by model-based test and the concurrent suite (`RunIndexRaces` "renewal races the next claim", "two claims race") |
-| A live dispatcher record has its agent in the nf1 index; a session's end and a read's prune never remove another session's record or entry | `Directory` `IndexComplete`, `DeleteOwn` | by model-based test (`TestDirectoryModelWalks`) and the concurrent suite (`directorytest.RunIndexRaces`: `MemoryCache` here, Redis in relay-server) |
+| A live dispatcher record has its agent in the nf1 index; a session's end and a read's prune never remove another session's record or entry | `Directory` `IndexComplete`, `DeleteOwn` | by model-based test (`TestDirectoryModelWalks`) and the concurrent suite (`directorytest.RunIndexRaces`: `MemoryCache` here, Redis in the relay server) |
 
 Code against model, both ways: `Directory` by replaying TLC's walks on
 the store (`TestDirectoryModelWalks`); `AgentLink`, `Handoff`, `Move` and
 `Presence` by trace validation of the real code's runs (a replay of
 their walks would drive gRPC streams, timers and the agent from outside;
-the traces check the same steps where they happen). relay-server's
+the traces check the same steps where they happen). The relay server's
 `Replicas.tla` (the directory records and the dispatcher's routing across
 replicas) by replaying its walks on this module's code
 (`TestReplicasModelWalks`, below). `scripts/spec.sh
@@ -1803,8 +1795,7 @@ logged after its session's `Finish` would order the `Acquire` after the
 removal it preceded. The recorder leaves such a chunk's `Write` and its
 `SendData` out (`traceWrite`, `traceSent`): the chunk is dropped as after
 the session's end, a stutter of the model's state (its credit is gone).
-Guard: `TestTraceWriteAfterFinishIsLeftOut` (relaytrace; failed before,
-lane CONFORM-relay-core). A relay `SendAck` after its own `Abort` (a
+Guard: `TestTraceWriteAfterFinishIsLeftOut` (relaytrace; failed before). A relay `SendAck` after its own `Abort` (a
 client error: the whole close is queued, then the ack goroutine's frame)
 is a behaviour of the model: `Abort` keeps the ack already decided
 (`apend`), and the agent takes the whole close first (FIFO), so nothing
@@ -1857,7 +1848,7 @@ its path broke towards the agent only), the next primary resumes the link
 by its token and the session open on it goes on; its `refused` case has
 the relay notice first (finding 5: a new token, the parked link's session
 ends, a new one works). `TCarries` is `TestAgentLinkCarriesSessions`'s
-(a session open on the link, then closed; lane CONFORM-relay-core);
+(a session open on the link, then closed);
 `UAdoptRefused` and `TLinkDropGone` are taken too (`COVERAGE=1`,
 2026-11-04: 18 traces). Not taken, each a race no test can order without
 a seam inside the step: a bind not logged (`UBind`: a second connection
@@ -1900,19 +1891,19 @@ checking that `spec/testdata/reject-hagent-adopt-after-end.ndjson`
 `spec/testdata/reject-hagent-park-primary-ctx.ndjson` are rejected; the
 latter is an open on a parked link refused, finding 42's agent bug (with
 `Mutant = "park-primary-ctx"` the same trace is a behaviour that breaks
-`LinkOpensAnswered`). First run (2026-11-04, lane HANDOFFREC): 18 traces
+`LinkOpensAnswered`). First run (2026-11-04): 18 traces
 (6-45 lines, a few seconds each), all accepted, among them the resume
 (`Adopt`, then a session on the adopted link) and the refused resume
 (the parked link drained, a new dial); `COVERAGE=1`: `AAdoptRefused`,
 `AGiveUp` and `ARefused` are taken by no test (`ARefused` by the reject
 fixture only; `AUnknown` is the rejecting step). nfltr-relay's
-`TestAgentLinkSurvivesReconnect` (relay-server `relaytest`, the
+`TestAgentLinkSurvivesReconnect` (the relay server's `relaytest`, the
 RECONNFLAKE test), run once by hand with this recorder, gave a trace of
 57 lines with two sessions opened on the parked link between `AgentEnd`
 and the next `Register` (finding 42's case), accepted.
 
 The relay client's own tests (fake relays, `CLIENT_TESTS`) are in `make
-spec-traces` too (2026-11-04, lane HANDOFF2): they take, every run, the
+spec-traces` too (2026-11-04): they take, every run, the
 steps the real relay pair leaves to chance: an open on the parked link
 and its resume (`TestTCPTunnelReturnsAfterTheLinkIsParked`, finding 42's
 case), a refused adoption while the new primary dials
@@ -1967,11 +1958,11 @@ primary leaves the rotation (`yield`) and `PlaceTCP` (ok) when a session
 is added to it, each under `traceMu` taken before the stream's `Mu` (the
 lock order of `traceFinish`), which orders the two; a session placed
 elsewhere is not logged. `TestMovedAgentsTCPStreamTakesNoNewSessions`
-takes both (lane W5-RCORE). `tracePublish` holds `traceMu` across the
+takes both. `tracePublish` holds `traceMu` across the
 send onto the consumer's channel, so `Publish` precedes its `Forward` in
 the file; a traced test that fills a channel (64 messages) would hang
 there, loudly (the test's timeout), never write a wrong trace. Decided
-(lane W5-RCORE): kept, the tag is test-only and no move test queues
+: kept, the tag is test-only and no move test queues
 that many. After a
 rebalancing move gave up, a drain's `stopNow` asks the agent again
 (`startMove` with `mv` nil): `Ask` from `gaveUp` while draining (finding
@@ -1994,7 +1985,7 @@ else `EndFail`), `LateDown`, `Publish` and `Deliver` (the feed's revision
 of a local or a peer's change), `Resync` (the bus's empty payload), and
 the watcher's `Wake` (`Watch` answered the agent's events or reset),
 `Cursor` and `Snap` (its listing: on, labels; the listing is
-relay-server's `myAgents`, so the test that plays the watcher records
+The relay server's `myAgents`, so the test that plays the watcher records
 it). Labels are mapped by the trace module: the first `Connect`'s set is
 `l0`, any other `l1`. A local change's `Publish` is logged at the feed's
 revision; the outbox's send to the peers follows unlogged (the model's
@@ -2016,10 +2007,10 @@ superseded with no newer one: `SupersededByNewer`, finding 34),
 `unknown-step` (a step that is no action). `TypeOK` has no fixture: the
 trace module maps every label set into `Lab` and takes the replicas from
 the trace. `COVERAGE=1` lists the presence steps no trace took (none
-today). Open: a multi-process trace of relay-server's `relaytest`
+today). Open: a multi-process trace of the relay server's `relaytest`
 replicas (vector clocks merged with CommunityModules `VectorClocks`), and
 a recorder for the real bus's `Drop` and the epoch's `Sweep`, are
-relay-server's.
+The relay server's.
 
 ### Agent-to-agent call credit traces (relay `TraceCallCredit.tla`)
 
@@ -2043,8 +2034,8 @@ accepted, 4-6 s each.
 |---|---|---|---|---|
 | `AgentLink.cfg` (CI) | invariants, 1 session, window 2, 2 bytes, 1 a frame, in-process relay end, `EndAck` (2026-11-02, after findings 1-2) | 2,905,774 (601,711) | | 28 s |
 | `AgentLinkLarge.cfg` (`make spec-nightly`) | as the CI config was: 3 bytes, 2 a frame, not in-process | 5,774,765 (1,217,770) before `EndAck` | 39 | 81 s before `EndAck` |
-| `AgentLinkDone.cfg` (CI) | invariants with `DoneTruth`, 1 session, window 1, 1 byte each way, the stream may fail, aborts, `EndDone` (2026-11-21, lane ENDGRPC; lane VISITOREND's visitor kernel: 4,362,435 (923,051), 52 s against 35 s before, 2 workers, load 13) | 2,794,813 (614,409) | | 2 min 30 s (`taskpolicy -b`, load) |
-| `AgentLinkDoneLive.cfg` (CI) | `Isolation`, `DoneComes`, 1 session, window 1, crossing half closes (with the visitor kernel, lane VISITOREND) | 133,373 (41,912) | | 13 s |
+| `AgentLinkDone.cfg` (CI) | invariants with `DoneTruth`, 1 session, window 1, 1 byte each way, the stream may fail, aborts, `EndDone` (2026-11-21; with the visitor kernel: 4,362,435 (923,051), 52 s against 35 s before, 2 workers, load 13) | 2,794,813 (614,409) | | 2 min 30 s (`taskpolicy -b`, load) |
+| `AgentLinkDoneLive.cfg` (CI) | `Isolation`, `DoneComes`, 1 session, window 1, crossing half closes (with the visitor kernel) | 133,373 (41,912) | | 13 s |
 | `AgentLinkWrite.cfg` (CI) | `WriteReturns`, 1 in-process session, relay window 1, outbox 1 frame, the agent may stop reading | 557,944 (141,165) | 36 | 51 s |
 | `Handoff.cfg` (CI) | invariants, 2 sessions, 2 primaries, the link's own redial (finding 30) | 473,487 (88,865) | | 16 s (2026-11-30, load; 341,113 states before `dead`) |
 | `HandoffNat.cfg` (CI) | as `Handoff.cfg` with the host's address lost once (`NetChange`), 1 session | 225,092 (48,521) | | 13 s |
@@ -2088,7 +2079,7 @@ acknowledgement, and `inproc-enqueue-blocks`).
    The same race link had (link `spec/README.md` finding 1). Severity:
    low: today's callers (`peerlink.Join` over `DialAgent`/`ServeLinkTCP`)
    write and half-close from one goroutine, but `net.Conn` allows the two
-   at once. **Fixed** (lane AGENTFIX): `inProcConn.send` takes each
+   at once. **Fixed**: `inProcConn.send` takes each
    chunk's credit, then under the session's `wmu` (which `closeWrite` and
    `Close` hold around their frame) looks again; after a close it gives
    the credit back (`Credit.Grant`) and returns the bytes sent before with
@@ -2106,7 +2097,7 @@ acknowledgement, and `inproc-enqueue-blocks`).
    cleanly: its last bytes were lost with no error at that app. The window
    is one round trip plus the outbox, only after the peer half-closed, and
    only when the stream fails inside it. Severity: low-medium (silent from
-   the app's point of view). **Fixed** (lane ENDACK, 2026-11-02) by an end
+   the app's point of view). **Fixed** by an end
    acknowledgement (the model's `EndAck`):
    - Wire (github.com/nfltr/relay `proto/wire/dataplane`): a control frame
      `EndAckFrame(sid)` (session id `EndAckSID` = `_endack`, its data the
@@ -2164,16 +2155,16 @@ acknowledgement, and `inproc-enqueue-blocks`).
      `TestTCPTunnelEndAckStreamLossResetsTarget` (agent side, failed
      before), `TestTCPTunnelEndAckOldRelay` (no header: as before).
 3. **An in-process Write waiting for the outbox never returned once its
-   conn closed** (code; relay-server's leakcheck, then TLC:
+   conn closed** (code; the relay server's leakcheck, then TLC:
    `inproc-enqueue-blocks`). Finding 1's fix enqueues each chunk under
    the session's `wmu`; `enqueue` waits for room in `SendCh` or the
    stream's end (`Done`) only. With an agent that reads nothing more
-   while its stream stays up (relay-server's test agents at a test's end;
+   while its stream stays up (the relay server's test agents at a test's end;
    a stuck agent), the Write waited holding `wmu`, and `Close` waited for
    `wmu` before it could mark the session closed: the Write (a link
    session's drain) never returned. Severity: medium (a goroutine and
    its session held until the stream ends; forever in the tests).
-   **Fixed** (lane ENDACK): `Close` marks the session closed before it
+   **Fixed**: `Close` marks the session closed before it
    takes `wmu`, and an in-process chunk's enqueue also gives up once the
    session ended (`sess.closed`: Close, the stream's `CloseAll`, the
    agent's whole close), giving its credit back and returning
@@ -2183,7 +2174,7 @@ acknowledgement, and `inproc-enqueue-blocks`).
    agent still acts on it (`lazyLink.control`), and the relay keeps a
    primary's link for the primary's whole life (`agent_link.go`); the
    agent-side branch is dead against this relay. Severity: info.
-   Deleted (lane HANDOFF2): the constant from relay proto `dataplane`,
+   Deleted: the constant from relay proto `dataplane`,
    the agent's branch and the `retired` flag from `lazyLink`.
 5. **A resumed link needs the new primary before the relay notices the
    old one ended** (model, `Handoff.tla`). `resumeToken` resumes only a
@@ -2192,21 +2183,21 @@ acknowledgement, and `inproc-enqueue-blocks`).
    (typed, link's `CodeConnLost`). As designed (the agent then
    reconnects); the window is the relay's detection of the old stream's
    end (gRPC keepalive while the link is up). Severity: info.
-   Reopened 2026-11-11 (lane RELAYREL, G7 in nfltr
-   `docs/decisions/direct-paths-2026-11-11.md`): the window is zero
+   Reopened 2026-11-11 (G7 in:
+   the window is zero
    whenever the agent's own end of the primary reaches the relay (a path
    black-holed toward the agent only: a NAT that lost its state and keeps
    ports). The agent's control connection reconnects on its watchdog and
    every session on its live link is cut (the NAT lab's matrix rows with a
    cone agent; a plain session reset at once, measured). Design, checked
-   in `Handoff.tla` (lane RELAYREL), code lane HANDOFFGRACE:
+   in `Handoff.tla`, code:
    `PrimEnd` keeps an unresumed primary's live connections in a resume
    grace (`grace`), `Register` resumes a graced token, `GraceEnd` closes
    them; `NoOrphanLink` and `CarriesExact` widened to graced tokens, new
    `ResumeNotCut` (a primary's end cuts no session of a live link) and
    `GraceEnds` (liveness), mutants `close-at-end` (the code today:
    `ResumeNotCut`) and `carries-no-grace` (`CarriesExact`), witness
-   `WitnessGraceResumed`. Severity: medium. Fixed (lane HANDOFFGRACE):
+   `WitnessGraceResumed`. Severity: medium. Fixed:
    `primaryEnded` (now under `d.Mu`, so a resume sees the token bound or
    graced, never neither) keeps an unresumed primary's live connections
    for `agentLinkResumeGrace` (10 s, the agent's `linkParkTTL`);
@@ -2251,11 +2242,11 @@ acknowledgement, and `inproc-enqueue-blocks`).
    fenced renewal of the stream's session (`renewAgentRecord`), refused
    when superseded. Guard: `TestPresenceLabelUpdateKeepsTheSession`.
 9. **A list whose directory read failed answered the local agents only**
-   (model, `partial-list`; relay-server `myAgents`). The other replicas'
+   (model, `partial-list`; the relay server's `myAgents`). The other replicas'
    agents were missing from a snapshot taken with a valid cursor: the
    watcher believed them offline with nothing more to wake it. Severity:
-   medium. Fixed in relay-server: presence `ListAgents` answers
-   Unavailable. Guard: relay-server `TestPresenceListFailsWhenTheDirectoryDoes`.
+   medium. Fixed in the relay server: presence `ListAgents` answers
+   Unavailable. Guard: the relay server's `TestPresenceListFailsWhenTheDirectoryDoes`.
 10. **A renewal could write labels an update had replaced** (model,
     `renew-race`). The renewal read the stream's labels before its
     throttle and wrote them later; an update writing and publishing in
@@ -2264,22 +2255,22 @@ acknowledgement, and `inproc-enqueue-blocks`).
     write under the stream's record lock, the renewal reading the labels
     under it. Guard: `TestPresenceRenewalNeverWritesReplacedLabels`.
 11. **The bus could drop a payload with its subscription up** (model,
-    `drop-no-resync`; relay-server `redisbus`). go-redis drops a message,
+    `drop-no-resync`; the relay server's `redisbus`). go-redis drops a message,
     or even a subscribe confirmation (the resync), it could not hand to a
-    reader blocked 60 s. Severity: low. Fixed in relay-server: a
+    reader blocked 60 s. Severity: low. Fixed in the relay server: a
     resyncing bus never blocks go-redis; a payload it cannot hand over is
-    replaced by a resync. Guard: relay-server `TestBusOverflowIsAResync`.
+    replaced by a resync. Guard: the relay server's `TestBusOverflowIsAResync`.
 12. **A crashed replica's agents vanish without a wake** (model,
     `no-crash-resync`, was `race:crash-expiry`). A replica that dies
     publishes no down; its records expire at their TTL, publishing
     nothing; a watcher that listed the agent kept it until some other
     change. Severity: medium (an agent that reconnects elsewhere is
-    announced by its new up). Fixed in relay-server (lane PRESFIX): every
+    announced by its new up). Fixed in the relay server: every
     replica that knew it (its epoch marker lived at its last look,
     whichever replica pruned it) resyncs its own feed one record TTL
     after it is gone, and once a TTL after its own first look; the resync
     is an empty payload into its bus subscription (`resyncBus`). Model:
-    `Sweep`, `PresenceLarge.cfg` (nightly). Guard: relay-server
+    `Sweep`, `PresenceLarge.cfg` (nightly). Guard: the relay server
     `TestEpochResyncsPresenceAfterAReplicaIsGone`. A record whose
     renewals failed past its TTL on a live replica is finding 27's.
 13. **An older session could write back a record a newer one left**
@@ -2291,7 +2282,7 @@ acknowledgement, and `inproc-enqueue-blocks`).
     agent's Seq counter is past its session's is superseded
     (`PutSession`). Guard: `TestRenewalAfterANewerSessionEndedIsSuperseded`.
 14. **An update in flight from a replaced connection applies to its
-    replacement** (review; fixed in code, lane W5-RELAY, 2026-11-03).
+    replacement** (review; fixed in code).
     `serveUpdateLabels` named the agent (`SourceAgentID`), not the
     session: a request received on a stream a newer connection of the
     agent on the same replica replaced was applied to the newer one's
@@ -2301,12 +2292,12 @@ acknowledgement, and `inproc-enqueue-blocks`).
     `Stream.serial`, random and never 0, replacing any value the agent
     sent); `rpcclient.SourceSession` reads it; `UpdateAgentLabels` takes
     it and refuses an update whose connection is not the agent's current
-    one here. Version plan: relay-core and relay-server ship in one binary,
+    one here. Version plan: relay-core and the relay server ship in one binary,
     so the field is written and read by one process; an agent never sees
     it except as an opaque number on calls it receives (older agents skip
     it). Guards: `TestUpdateAgentLabelsFromAReplacedConnection`,
     `TestDispatcher_dispatchAgentToAgent_StampsAuthenticatedSourceAgentID`,
-    relay-server `TestServeUpdateLabels*`. Modelled (lane
+    the relay server's `TestServeUpdateLabels*`. Modelled (lane
     CONFORM-relay-core): with `InFlight` (`Presence.cfg`) an update is
     received on a stream (`UpdateRecv`, the session it came on) and
     applied later (`UpdateApply`), only to that session's stream; a
@@ -2319,7 +2310,7 @@ acknowledgement, and `inproc-enqueue-blocks`).
 15. **A lost or aborted session reached the client as a clean end** (code,
     Linux runner flake of
     `TestTCPTunnelEndAckStreamLossResetsHalfClosedClient/endpoint`, and
-    review AL-1/AL-2; lane ENDACKFIX, 2026-11-02). (a) Race: `CloseAll`'s
+    review AL-1/AL-2). (a) Race: `CloseAll`'s
     `lose` closes the session's queue, then aborts the client (RST); the
     drained queue woke `handleLocalConn`'s writer, which sent the agent's
     held half close to the client as a FIN first. A client that had
@@ -2341,7 +2332,7 @@ acknowledgement, and `inproc-enqueue-blocks`).
     `Eof` and `spec/testdata/reject-eof-after-loss.ndjson`. Guards:
     `TestTCPTunnelEndAckStreamLossResetsHalfClosedClient` (deterministic
     now: the test's connection resets late), `TestTCPTunnelEndAckAgentAbortResetsClient`.
-    (c) **Fixed** (lane W5-RELAY, 2026-11-03): the relay's whole close
+    (c) **Fixed**: the relay's whole close
     reached the agent's target as a FIN, both for a client's failure and
     for a normal `inProcConn.Close`, which the agent could not tell apart.
     Wire: `TCPData.abort` (field 11, github.com/nfltr/relay proto): a
@@ -2365,7 +2356,7 @@ acknowledgement, and `inproc-enqueue-blocks`).
     `TestTCPTunnelClientResetAbortsAgentSession`.
 
 Findings 16-22 come from an independent review of `Handoff.tla` and
-`Move.tla` against the code (2026-11-02, lane RCREVIEW).
+`Move.tla` against the code (2026-11-02).
 
 16. **`Silent` and `Adopt` were in the README, not in `Handoff.tla`**
     (spec drift; low). Silence was only a `LinkDrop`, nothing obliged its
@@ -2437,7 +2428,7 @@ Findings 16-22 come from an independent review of `Handoff.tla` and
     streams, which their end acknowledgement fixed, open for the agent
     link. Severity: low-medium (silent from the client's point of view;
     the window is one round trip plus the write buffer, only when the
-    connection dies inside it). **Fixed in link** (lane SPECTRIM; the code
+    connection dies inside it). **Fixed in link** (the code
     is link's `peerlink.Join`, so the design and model are link's
     `spec/Join.tla`, README "Join's clean end"): after the session's
     CloseWrite the joint syncs (`Session.Sync`: a ping after the FIN,
@@ -2504,15 +2495,15 @@ unless the peer had closed its side; a session is never placed on a
 primary that ended (`TestOpenWokenByItsStreamsEndIsRefused`'s rule) and a
 relay link connection never outlives every primary holding its token.
 24. **The hub's re-list answered the local agents only when the directory
-    read failed** (review r2 F1; model `partial-my-agents`; relay-server
+    read failed** (review r2 F1; model `partial-my-agents`; the relay server
     `handleMyAgents`). Finding 9's fix covered presence `ListAgents`, but
     the nfltr hub's slot wait re-reads `/api/v1/my/agents` after
     `presenceclient.Wait`, and that answered 200 with this replica's
     agents (the inventory error dropped; the endpoint registry's error
     not even reported): the hub believed the other replicas' workers gone
     with its cursor already advanced. Severity: high. Fixed in
-    relay-server: `/api/v1/my/agents` answers 503 when the directory or
-    the endpoint registry does not answer. Guard: relay-server
+    the relay server: `/api/v1/my/agents` answers 503 when the directory or
+    the endpoint registry does not answer. Guard: the relay server
     `TestHandleMyAgents_FailsWhenTheDirectoryDoes`.
 25. **A failed PUBLISH was dropped with no resync** (review r2 F2; model
     `publish-drop`). The outbox took the change before the send and
@@ -2530,7 +2521,7 @@ relay link connection never outlives every primary holding its token.
     the next renewal with no wake; a release that failed published its
     down while the record still listed the agent everywhere until its TTL,
     whose expiry publishes nothing. Severity: medium. Fixed: a failed
-    write or a lost record (relay-server's reannounce) marks the stream's
+    write or a lost record (the relay server's reannounce) marks the stream's
     record stale, and the renewal that lands next publishes an up; a
     failed update also asks for the reannounce (`RecordWriteFailed`); a
     failed release publishes a second down one TTL later (`departed`).
@@ -2545,8 +2536,8 @@ relay link connection never outlives every primary holding its token.
     changes during the drain reached no peer and the draining replica's
     watchers stopped hearing peers (the code was `outbox-stops` and
     `subscriber-stops` for that window). Severity: medium. Fixed in
-    relay-server: the bus is bound to a context that ends at the
-    composition's `After`. Guard: relay-server
+    the relay server: the bus is bound to a context that ends at the
+    composition's `After`. Guard: the relay server
     `TestPresenceBusOutlivesTheDrain`.
 28. **An older session's down folded a newer session's up away** (review
     r2 F6, code; not in the model: one stream per replica, review F9).
@@ -2582,13 +2573,13 @@ relay link connection never outlives every primary holding its token.
     another session of the agent is listed here. Guard:
     `TestPresenceHTTPAndTCPAgentsPublish`. An HTTP agent whose release
     failed published no second down (the code skipped the model's
-    `LateDown`); fixed in lane CONFORM-relay-core: `ConnectHTTP`'s failed
+    `LateDown`); fixed: `ConnectHTTP`'s failed
     release takes `lateDown` as `departed` does. Guard:
     `TestPresenceHTTPAgentFailedReleaseDownsAgainAfterTheTTL` (failed
     before).
 34. **A live session was superseded by its own agent's other record**
-    (code, found by relay-server's `TestAgentLinkSurvivesReconnect`
-    failing 3-5 in 10 against relay-core main, lane RSFOLLOW; model
+    (code, found by the relay server's `TestAgentLinkSurvivesReconnect`
+    failing 3-5 in 10 against relay-core main; model
     `shared-counter`, invariant `SupersededByNewer`). An agent's
     `ConnectHTTP` or `ConnectAgentTunnel` session writes the dispatcher
     record and its `ConnectTCP` session the streamer record, but both took
@@ -2603,7 +2594,7 @@ relay link connection never outlives every primary holding its token.
     (`seqKey` of the record key). Guard:
     `TestRenewalAfterTheOtherRecordsClaimWritesItBack`.
 35. **A repeated half close started an ack goroutine each** (code, lane
-    ENDACKRC's low, lane W5-RCORE; not in the model: its agent half-closes
+    ENDACKRC's low; not in the model: its agent half-closes
     a session once, so TLA+ has no state to add). With the end
     acknowledgement the relay acks the agent's half close from a goroutine
     (a receive loop never waits for its outbox); an agent that repeated
@@ -2624,7 +2615,7 @@ relay link connection never outlives every primary holding its token.
     renewal). Fixed: the start time (`Since`) must match too. Guard:
     `TestDeleteSessionAfterAStoreLossKeepsTheNewerSessionsRecord`.
 37. **A session without a Seq deleted any record of its pod** (code,
-    lane CONFORM-relay-core, the conformance pass's `DeleteIPs` gap; model
+    the conformance pass's `DeleteIPs` gap; model
     `ClaimNoSeq`, mutants `seqless-by-pod` (`DeleteOwn`) and
     `seqless-masks-counter` (`NoResurrect`)). ConnectTCP goes on after a
     failed claim; when the counter step failed its session has no Seq.
@@ -2641,7 +2632,7 @@ relay link connection never outlives every primary holding its token.
     (failed before), `TestDirectoryModelWalks` (its `ClaimNoSeq` walks
     diverge from the code before).
 38. **`PutSession`'s renew and `DeleteSession` decide on a GET they act on
-    later** (design, re-judged by lane CONFORM-relay-core; model
+    later** (design, re-judged; model
     `DirectoryHeal.cfg`, `TwoStep`; `race:renew-get-set`). The two
     `ponytail:` windows were "accepted" without a model. With the calls
     apart TLC shows both: a claim landing between an end's GET and its DEL
@@ -2654,11 +2645,11 @@ relay link connection never outlives every primary holding its token.
     meanwhile; mutant `heal:renew-yields` must break it. Decided then:
     kept, bounded by one renewal interval. The delete half is closed by
     finding 47 (`Cache.DelIf`; mutant `delete-get-del`). The renew half
-    is closed by lane PUTSESSION (2026-11-14; nfltr
-    `docs/decisions/nf1-index-atomic-2026-11-14.md` "Follow-up"): `Cache.SetAddIf`
+    is closed (2026-11-14:
+    `Cache.SetAddIf`
     reads the record and the Seq counter and writes in one store step
-    (relay-server's Redis: WATCH both, then MULTI/EXEC), and `PutSession`
-    (claim and renewal) writes through it; that also closes relay-server
+    (the relay server's Redis: WATCH both, then MULTI/EXEC), and `PutSession`
+    (claim and renewal) writes through it; that also closes the relay server
     findings 2 (two claims racing) and 3 (this race). `TwoStep` is gone:
     mutant `renew-get-set` (`NoResurrect`, 5 states deep) is the code
     before; `DirectoryHeal.cfg` keeps `Heals`. Guards
@@ -2666,11 +2657,11 @@ relay link connection never outlives every primary holding its token.
     `directorytest.RunIndexRaces` "renewal races the next claim" (failed
     before on `MemoryCache`), "two claims race".
 39. **An older session's primary that registered last took the agent's
-    new sessions on its replica** (code, low; relay-server
-    `spec/README.md` finding R9, lane XREPO3). Found by
-    `TestReplicasModelWalks` (core/session): relay-server
+    new sessions on its replica** (code, low; the relay server
+    `spec/README.md` finding R9). Found by
+    `TestReplicasModelWalks` (core/session): the relay server
     `spec/ReplicasWalk.tla`'s walks (`spec/testdata/replicas-walks.ndjson`,
-    70 walks, 1,871 steps, made by relay-server's `scripts/spec.sh walks`)
+    70 walks, 1,871 steps, made by the relay server's `scripts/spec.sh walks`)
     replayed on two replicas' `TCPDispatcher`s and streamer records over
     one `MemoryCache`, each record SET and DEL held to its own step as in
     the model; after every step the record, the Seq counter, every
@@ -2684,31 +2675,31 @@ relay link connection never outlives every primary holding its token.
     before. Not driven by the replay: `HandleConn`/`ServeLinkTCP` I/O,
     `streamFor`'s wait, the replica link and `sendLoop`'s timers (their
     decisions come from `agentStream`, `GetIP` and `yield`, which it
-    runs). The replay also found relay-server finding R8 (its spec's
+    runs). The replay also found the relay server finding R8 (its spec's
     renewal missed this module's finding 13 counter read).
 40. **A share visited in its last flush interval idle-expired** (code,
-    low; relay-server `spec/README.md` finding S2, lane XREPO3).
+    low; the relay server's `spec/README.md` finding S2).
     `ShareUses` reported every use at the next flush (30 s) and the
     issuer extends active codes only: a visit in the code's last 30 s
-    reached it after the end. Design checked in relay-server
+    reached it after the end. Design checked in the relay server
     `spec/Share.tla` (`urgent`, mutants `S2:no-urgent` and
     `S2:touch-ended-row`, the second the refuted design of extending an
     ended row). Fixed: `CachedGrants.UsedEnd` hands `ShareUses.UsedEnding`
     the end the grant read, and a use within `After` of it is sent at
     once (`TestShareUsesReportsAtOnceNearTheEnd`, which fails without
-    it). `compose` sets it; relay-server's `shareReader` still uses `Used`
+    it). `compose` sets it; the relay server's `shareReader` still uses `Used`
     until it requires this version.
-41. **A failed share use report lost its uses** (code, low; relay-server
-    `spec/README.md` finding 3, lane RSFOLLOW). `ShareUses.Flush` sent
+41. **A failed share use report lost its uses** (code, low; the relay server
+    `spec/README.md` finding 3). `ShareUses.Flush` sent
     once and dropped the uses on an error, so an issuer outage of one
-    flush let a visited share idle-expire. Design checked in relay-server
+    flush let a visited share idle-expire. Design checked in the relay server
     `spec/Share.tla` (`FailReport`, `Resend`, mutant `drop-on-fail`).
     Fixed: a failed send's uses are put back (a later use's reservation
     wins) and the next flush is armed; a kept use whose reservation has
     passed is not sent again (`TestShareUsesKeepsUsesAFailedSendDid`,
     which fails without it).
 42. **An open on a parked agent link was refused** (model gap, agent code,
-    fixed; lane RECONNFLAKE). relay-server `relaytest`
+    fixed). The relay server's `relaytest`
     `TestAgentLinkSurvivesReconnect` went red on the Linux runner 2026-10-28
     and 10-29 (4 runs): (a) an open the relay placed on the QUIC link after
     the agent's primary ended was refused, application code 40, "dial tcp:
@@ -2721,12 +2712,12 @@ relay link connection never outlives every primary holding its token.
     agent's reconnect to the environment. Both fixed in relay client by
     v0.19.12 (`newLinkSessions` dials in `park.ctx`:
     `TestLinkSessionsDialPastThePrimary`; `TestAgentTCPTunnelFollowsReconnect`);
-    0 of 242 relay-server runner runs red on it since. The model now states
+    0 of 242 the relay server runner runs red on it since. The model now states
     (a): `OnLinkOr`'s answer, `LinkOpensAnswered`, mutant
     `park-primary-ctx`, witness `WitnessParkedOpen`; (b) is the environment
     assumption "an agent whose primary ended registers its next one".
 43. **A fast reconnect lost its link's resume** (model gap, agent code,
-    fixed; lane HANDOFF2). relay client's `lazyLink.end` ran in
+    fixed). relay client's `lazyLink.end` ran in
     `context.AfterFunc`'s goroutine, so `runTCPTunnel` could return and the
     agent's next primary read `linkPark.parked()` for its resume header
     before the end parked the link: the next primary asked for no resume,
@@ -2740,7 +2731,7 @@ relay link connection never outlives every primary holding its token.
     Fixed: `runTCPTunnel` returns only after the end ran
     (`TestTCPTunnelReturnsAfterTheLinkIsParked`).
 44. **A primary that ended before reading its header drained the resumed
-    link** (agent code, fixed; lane HANDOFF2). `runTCPTunnel`'s header
+    link** (agent code, fixed). `runTCPTunnel`'s header
     goroutine could take the park after its primary ended (and after the
     next primary had asked to resume it): `lazyLink.adopt` refused it for
     the ended context and drained it, so the next primary found no link to
@@ -2753,9 +2744,8 @@ relay link connection never outlives every primary holding its token.
     (`TestTCPTunnelLeavesTheParkToTheNextPrimary`).
 45. **A request at the replica an agent was moving to failed in the moment
     between its claim and its registration** (code, fixed; medium; TLC,
-    `no-arrival-wait`; lane DRAINFIX, 2026-11-05, from VMSCALE1's rolling
-    deploy: 1 failed visit, nfltr `docs/decisions/multi-vm-scaleout-2026-11-05.md`
-    follow-up 4). The new session on B claims the agent's record
+    `no-arrival-wait`, 2026-11-05, from VMSCALE1's rolling
+    deploy: 1 failed visit). The new session on B claims the agent's record
     (`claimAgentRecord`) before it registers in B's `Agents`
     (`dispatcher_subscribe.go`). A visit at B in between found no route
     (`RouteHere`), then a record naming B itself, which `GetIP` returns as
@@ -2780,8 +2770,8 @@ relay link connection never outlives every primary holding its token.
     The agent-to-agent paths had the same gap on the gRPC stream (its
     claim in `ConnectAgentTunnel` before `Upstreams.Store`): a call
     (`routeAgentToAgent`) dialled this replica itself over the replica
-    link, a peer's `RelayTunnel` was refused NotFound (lane DRAIN2,
-    2026-11-06). Same abstraction in `Move.tla` (a request at B while the
+    link, a peer's `RelayTunnel` was refused NotFound (
+     2026-11-06). Same abstraction in `Move.tla` (a request at B while the
     record names B's session not yet registered: `ArriveB`, `RegisterB`
     on `Upstreams`), so no model change: `upstreamArriving` waits as
     `RouteArriving` does; a stale record of this replica is NotFound,
@@ -2790,7 +2780,7 @@ relay link connection never outlives every primary holding its token.
     `TestRelayTunnelWaitsForAnArrivingAgent`.
 46. **A peer's forward that reached the replica an agent had just moved
     off was refused** (model gap, code, fixed; medium; TLC,
-    `peer-refuses-moved`; lane DRAIN3, 2026-11-06, from relay-server's
+    `peer-refuses-moved`, 2026-11-06, from the relay server's
     rolling-drain e2e: 1 site visit answered offline in 4,960). A visitor's
     replica read the record naming A and forwarded the request; A stopped
     routing the moment the record named B (`stopRouting`), and
@@ -2805,33 +2795,33 @@ relay link connection never outlives every primary holding its token.
     marks it; that replica serves it or refuses it, never forwards it
     again); none: 503 as before. No agent ran it on A, so it runs at most
     once (`RunOnce`). Guard
-    `TestPeerForwardAfterMoveGoesOnToTheAgentsReplica`. relay-server's site
+    `TestPeerForwardAfterMoveGoesOnToTheAgentsReplica`. The relay server's site
     path had the same gap twice: its `siteRecheck` on A answered the
     offline page, and its visitor's replica read the record twice (naming
     A, then B before B's session registered) and answered offline
     (`TestSiteHostReadsTheRecordOnce`,
     `TestSiteRecheckPassesAMovedAgentsVisitOn` there).
 47. **A read's prune and a session's end removed a live record's index
-    entry** (code, fixed; low; lane NF1INDEX, 2026-11-14, nfltr
-    `docs/decisions/nf1-index-atomic-2026-11-14.md`). The index sets
+    entry** (code, fixed; low, 2026-11-14.
+    The index sets
     beside the records (`inventory:nf1:<rid>`, the `<svc>@<group>` set,
     the active set) were pruned at read by a GET of the member's record
     and a later SREM: a claim landing between them left a live record
     whose agent no index named (its nf1 address answered "not served"
     until its next renewal). `DeleteSession` was a GET and later SREMs and
-    a DEL (finding 38's delete half, relay-server finding 1b), and
+    a DEL (finding 38's delete half), and
     `PutSession` a SET and later SADDs. Model: `Directory.tla` `idx`,
     `Prune`, `IndexComplete` (mutant `prune-get-srem`, 6 states deep;
     `delete-get-del` breaks `DeleteOwn`, 5 states). Fixed: `directory.Cache`
     has `SetAdd` (the record and its set entries in one step) and `DelIf`
-    (check and delete in one step; relay-server's Redis: WATCH, then
+    (check and delete in one step; the relay server's Redis: WATCH, then
     MULTI/EXEC); `PutSession`, `DeleteSession`, `DeleteIPs` and every
     prune use them. Guards `TestIndexStepsAreAtomic` (deterministic
     interleavings), `directorytest.RunIndexRaces` (`TestIndexRacesMemory`;
-    relay-server runs it on Redis), `TestDirectoryModelWalks` (`idx`).
-    Finding 38's renew half: closed by lane PUTSESSION (finding 38).
+    the relay server runs it on Redis), `TestDirectoryModelWalks` (`idx`).
+    Finding 38's renew half: closed (finding 38).
 48. **`ListAgentRecords` removed a live agent from the active set**
-    (code, fixed; low; lane PUTSESSION, 2026-11-14). Its prune of a member
+    (code, fixed; low). Its prune of a member
     whose record names no pod was a GET, then a plain SREM, the one prune
     finding 47 left: a claim landing between them left a live record its
     agent unlisted until the next renewal. Fixed: the same `DelIf` as
@@ -2866,8 +2856,7 @@ relay link connection never outlives every primary holding its token.
 
 
 50. **A session's end on the gRPC streams was acknowledged on receipt**
-    (code, fixed; medium; lane ENDGRPC, 2026-11-21, nfltr
-    `docs/decisions/endack-every-transport-2026-11-20.md` findings 4, 8).
+    (code, fixed; medium, 2026-11-21.
     The relay sent `EndAckFrame` when its queue took the agent's half
     close, the agent likewise, and the relay SDK's accepted conn's Close
     on a gRPC stream returned at once: a session could report a clean end
@@ -2914,7 +2903,7 @@ relay link connection never outlives every primary holding its token.
     `silent-unknown`; trace events `PassEnd`, `VisitorKernel`. Guards:
     `TestWaitFinAcked`, `TestTCPTunnelVisitorEndDoneOnceKernelAcked`.
 51. **A session's end sent twice, or before the ack** (code, fixed; low;
-    lane DOUBLEABORT, 2026-11-21). `make spec-traces` rejected about one
+     2026-11-21). `make spec-traces` rejected about one
     `TestTCPTunnelHalfClose` stream trace in five (`make
     spec-traces-repeat`: 21 of 111 on the build box; one of three full
     runs). Three gaps, each a step the model never takes:
@@ -2941,8 +2930,8 @@ relay link connection never outlives every primary holding its token.
 
 52. **A rebalancing move asked a session once: a scale-up behind a load
     balancer stalled** (model gap, code, fixed; medium; lane
-    SCALE-REBALANCE, 2026-11-22, hosted
-    `docs/decisions/scale-ready-2026-11-21.md` "Rebalance"). After a relay
+    SCALE-REBALANCE, 2026-11-22.
+    After a relay
     VM was deleted and made again at its address, Hetzner's load balancer
     (TCP, least_connections) handed about 97 % of new connections to the
     old replica for about 5 minutes (hosted deploy/multivm, 1,402 agents:
@@ -2959,7 +2948,7 @@ relay link connection never outlives every primary holding its token.
     `client/agent` `move.reconnect`). Mutants `live:ask-once`,
     `live:agent-ignores-reask`, `live:move-dials-old-connection` (every
     try reuses the agent's connection to A); guards
-    `TestRebalanceAsksAgainAfterTheStay` and relay-server's
+    `TestRebalanceAsksAgainAfterTheStay` and the relay server's
     `TestReplicasRebalanceAfterAWindowOnTheOldReplica` (a least-connections
     proxy that hands every connection to replica 0 for a while; it also
     fails if a move's tries reused the agent's connection to A).
@@ -2968,7 +2957,7 @@ relay link connection never outlives every primary holding its token.
 ## Agent-to-agent calls (relay spec/CallCredit.tla)
 
 An agent-to-agent call's credit is end to end between the two rpcclient
-agents (relay `spec/README.md` "CallCredit.tla", lane CALLCREDIT); the
+agents (relay `spec/README.md` "CallCredit.tla"); the
 relay is the model's `RelayIn`, `RelayOut` and `RelayGrant`: per-call
 pipes that keep a call's frames in order, and the caller's window updates
 (`rpcclient.WindowMessageType`) forwarded also after the call's request
@@ -2992,7 +2981,7 @@ frame when full: a caller's whole response window queued toward its
 starved receive loop, the call's EOM and the error meant to replace it were
 both refused, and the caller read every response, then waited for an end
 that never came (relay-core f88bbec, `make test-race`:
-`TestInternalAgentRouting_StreamsPastTheWindows/local`; lane LINKABORT).
+`TestInternalAgentRouting_StreamsPastTheWindows/local`).
 Its dispatcher side now waits for room as a gRPC stream's Send does,
 refusing only an agent that takes nothing for `handoff.Stall`
 (`TestInternalAgentRouting_StarvedCallerGetsTheEnd`,

@@ -15,8 +15,8 @@ import (
 
 // NF1Index is implemented by the shared inventory: the agents whose live
 // records declare a service under a capability address's rendezvous id
-// (agentservices.Decl.NF1), whatever their account (nfltr
-// docs/decisions/nf1-rendezvous-2026-11-13.md). Kept like ServiceIndex: a
+// (agentservices.Decl.NF1), whatever their account (.
+// Kept like ServiceIndex: a
 // set beside the records, written by PutSession, removed by DeleteSession,
 // pruned and checked against the records when read, never their source.
 type NF1Index interface {

@@ -28,7 +28,7 @@ func publishAgent(t *testing.T, d *Dispatcher, seed, agent, account, services st
 	return ref
 }
 
-// TestResolveName (cat-parity "Lane CATOPEN4: open by name"): the relay
+// TestResolveName: the relay
 // resolves <where>/<service> as the client's lookup did: a machine of the
 // account by name or id (its one agent serving the service; none online,
 // the agent named like the service, held; online and not serving,
@@ -120,7 +120,7 @@ func TestResolveTargetByName(t *testing.T) {
 // directory anew, so a held open of a machine none of whose agents is
 // online (the agent named like the service) finds the machine's agent of
 // another name once it is back: Core.reachHeld asks Reach again at each
-// registration and recheck. nfltr lane NIGHTLYRED: a dial during agent
+// registration and recheck. A dial during agent
 // web's reconnect was held for <web's id>-blob for its whole open timeout.
 func TestResolveNameAfresh(t *testing.T) {
 	policy := &servicePolicy{deny: map[identity.MachineID]bool{}, names: map[string]identity.MachineID{"web": testMachine("web")}}

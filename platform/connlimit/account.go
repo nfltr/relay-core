@@ -9,8 +9,7 @@ package connlimit
 // source address), open connections and new ones a second, under the
 // limits of the account's plan. One account's visitors behind a NAT spend
 // that account's budget only. spec/AccountLimit.tla (LimitHolds,
-// NoAccountStarvesAnother, CountsMatch); nfltr/nfltr
-// docs/decisions/relay-plan-conn-limits-2026-11-08.md.
+// NoAccountStarvesAnother, CountsMatch).
 
 import (
 	"net"

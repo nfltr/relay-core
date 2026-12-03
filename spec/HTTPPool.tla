@@ -1,6 +1,6 @@
 ------------------------------- MODULE HTTPPool -------------------------------
 (* The relay's HTTP keep-alive pool to one agent (frontend/http             *)
-(* agent_http_link.go, lane HTTPPOOL; spec/README.md "HTTPPool.tla"): which *)
+(* agent_http_link.go; spec/README.md "HTTPPool.tla"): which *)
 (* agent-link connection a request's HTTP session rides, when the agent     *)
 (* replaces its primary stream (a restart, a takeover) or its QUIC          *)
 (* connection (a partition, a closed socket), and what the pool may reuse   *)

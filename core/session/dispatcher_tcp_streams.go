@@ -140,7 +140,7 @@ type tcpAgentStream struct {
 	// endDone: with endAck, both announced dataplane.EndDoneHeader: a half
 	// close is reported delivered (dataplane.EndDoneFrame) once its
 	// onward app took it, and an in-process conn's CloseWriteSync waits
-	// for the agent's report (spec/AgentLink.tla DoneTruth, lane ENDGRPC).
+	// for the agent's report (spec/AgentLink.tla DoneTruth).
 	endDone bool
 }
 
@@ -501,7 +501,7 @@ func (d *TCPDispatcher) RegisterStream(agentID string, stream pb.Dispatcher_Conn
 // enterRotation adds the primary as to the agent's rotation here, in
 // session order (directory.Session.Newer; registration order on a tie): it
 // takes new sessions unless a newer session's primary is here, which an
-// older session's slower claim must not displace (relay-server
+// older session's slower claim must not displace (the relay server
 // spec/README.md finding R9; Replicas.tla Register and Routing,
 // TestReplicasModelWalks), and wakes the opens waiting for a registration.
 func (d *TCPDispatcher) enterRotation(agentID string, as *tcpAgentStream) {
@@ -602,7 +602,7 @@ func asksEndAck(ctx context.Context) bool {
 }
 
 // asksEndDone reports whether the agent announced the delivery report
-// (dataplane.EndDoneHeader); the relay then echoes it (lane ENDGRPC).
+// (dataplane.EndDoneHeader); the relay then echoes it.
 func asksEndDone(ctx context.Context) bool {
 	return firstIncoming(ctx, dataplane.EndDoneHeader) == "1"
 }

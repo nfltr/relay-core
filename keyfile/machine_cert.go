@@ -21,12 +21,10 @@ import (
 	"github.com/nfltr/relay-core/core/identity"
 )
 
-// Machine certificates of a relay without a database (lane L5, nfltr
-// docs/decisions/api-key-cut-2026-11-15.md "L5 SELFHOST design";
-// spec/KeyAccount.tla MintCode, Enrol, Reissue, Authenticates): a
+// Machine certificates of a relay without a database (spec/KeyAccount.tla MintCode, Enrol, Reissue, Authenticates): a
 // single-use code enrols a machine whose line binds the key its
 // certificate certifies (spki:). The CA that signs lives with the relay
-// (relay-server selfhost); this package keeps the lines and the codes.
+// (the relay server selfhost); this package keeps the lines and the codes.
 
 // MachineTrustDomain is the SPIFFE trust domain of machine ids, as on the
 // hosted relay (one URI SAN spiffe://<domain>/m/<machine id>).

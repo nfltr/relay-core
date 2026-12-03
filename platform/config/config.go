@@ -215,7 +215,7 @@ func SetDefaultFlags() {
 
 	// The hosted product's keys (security.sql.*, security.session.*,
 	// security.google.*, security.users.*, mailbox.service, ui.dev_dir) are
-	// registered by relay-server, the binary that reads them.
+	// registered by the relay server, the binary that reads them.
 	_ = flag.StringSlice("security.admin_emails", nil, "email addresses allowed to manage global settings (empty = all authenticated users)")
 	_ = flag.Bool("usage.page_visits", false, "count views of the public pages (landing, docs, blog, install) per day for the admin usage report: counts only, no cookies or scripts, no IP or User-Agent stored; needs the SQL user store; env USAGE_PAGE_VISITS")
 	_ = flag.Duration("usage.meter_interval", 0, "record usage: every interval, the bytes each account's sessions carried on each frontend path go to the accounts service in batches it applies once each (shadow mode: recorded, never charged); 0 (default) = off; env USAGE_METER_INTERVAL")
@@ -307,8 +307,7 @@ func SetDefaultFlags() {
 
 	// ── Connection limits per source IP (platform/connlimit) ────────────
 	// Checked at accept on the public ports, before any byte is read: a
-	// single machine's handshake or slow-connection flood stops there
-	// (docs/decisions/relay-flood-hardening-2026-11-05.md in nfltr). Loopback
+	// single machine's handshake or slow-connection flood stops there. Loopback
 	// peers are exempt. 0 turns a limit off.
 	_ = flag.Int("security.conn_limit.per_ip_max", 5000, "open connections one source (IPv4 address, IPv6 /64) may hold on each public port, before TLS or any account is known: the flood floor (0 = no limit)")
 	_ = flag.Float64("security.conn_limit.per_ip_rate", 1000, "new connections a second one source (IPv4 address, IPv6 /64) may open on each public port: the flood floor (0 = no limit)")
@@ -324,14 +323,14 @@ func SetDefaultFlags() {
 	_ = flag.Float64("security.conn_limit.per_ip_handshake_packet_rate", 50, "of those, QUIC long-header datagrams (handshakes, 3 to 8 per connection, more when a slow or lossy path retransmits; version negotiation) a second one source may send: each Initial with a new connection ID makes the relay hold a half-open handshake (~70 KB) until its timeout (15 s), so this bounds a source's (0 = no limit)")
 	_ = flag.Int("security.conn_limit.per_ip_handshake_packet_burst", 1000, "burst of security.conn_limit.per_ip_handshake_packet_rate (125 to 330 handshakes at once: agents behind one NAT reconnecting; retransmissions spend tokens the rate refills)")
 
-	// Behind a load balancer (several relays, hosted docs/decisions/scale-lb-2026-11-22.md):
+	// Behind a load balancer (several relays):
 	// connections from these senders carry a PROXY protocol header naming the
 	// client, which every per-source limit then counts (compose.trustProxyHeaders).
 	_ = flag.String("security.proxy_protocol.trusted", "", "comma-separated IPs or CIDRs (the load balancer) whose connections to the proxy, gRPC, SNI and internal (the balancer's health check) ports must start with a PROXY protocol v1/v2 header naming the client; other senders keep their own address and a header from them is not read (empty = no PROXY protocol)")
 
 	// ── Capability addresses (nf1...) ───────────────────────────────────
-	// Clients with no credential open the one service an address names
-	// (nfltr docs/decisions/nf1-rendezvous-2026-11-13.md); the serving
+	// Clients with no credential open the one service an address names;
+	// the serving
 	// agent's owner pays. Limits per replica; 0 turns a limit off.
 	_ = flag.Bool("nf1.enabled", false, "serve capability addresses (nf1...): data connections with no credential, which open nf1 sessions only; needs nf1.hosts")
 	_ = flag.StringSlice("nf1.hosts", nil, "the relay hosts this relay's capability addresses name, as the address text carries them (nfltr.xyz): an agent's declaration of an address is taken only with its server key's registration proof for one of them; empty: none taken")
@@ -340,18 +339,17 @@ func SetDefaultFlags() {
 	_ = flag.Int("nf1.source_burst", 10, "burst of nf1.source_rate")
 	_ = flag.Float64("nf1.open_rate", 5, "nf1 opens a second from one source address, before the address is looked up")
 	_ = flag.Int("nf1.open_burst", 20, "burst of nf1.open_rate")
-	_ = flag.Bool("nf1.websocket", false, "serve capability addresses to browsers too: a WebSocket at /nf1/v1 (subprotocol nf1.v1) carries one anonymous nf1 session (nfltr docs/decisions/browser-peer-2026-11-16.md); needs nf1.enabled")
+	_ = flag.Bool("nf1.websocket", false, "serve capability addresses to browsers too: a WebSocket at /nf1/v1 (subprotocol nf1.v1) carries one anonymous nf1 session; needs nf1.enabled")
 	_ = flag.Duration("nf1.websocket_idle", 10*time.Minute, "close a browser's nf1 WebSocket after this long with no byte either way (0: never)")
 	_ = flag.Int("nf1.address_max", 64, "open sessions of one capability address")
 	_ = flag.Float64("nf1.address_rate", 10, "new sessions a second of one capability address")
 	_ = flag.Int("nf1.address_burst", 20, "burst of nf1.address_rate")
 	// The owner's daily cap on an address's relayed bytes for clients
-	// outside the owner's account (nfltr
-	// docs/decisions/nf1-relay-cap-2026-11-25.md, core/nf1cap). Per replica.
+	// outside the owner's account (core/nf1cap). Per replica.
 	_ = flag.Int64("nf1.relay_cap", 4<<30, "relayed bytes a UTC day of one capability address's sessions whose client is not its owner's account, when its agent sets none (label nfltr.nf1.relay_cap.<service>); past it the relay refuses and cuts them (ERROR_REASON_LIMIT_EXCEEDED)")
 	_ = flag.Duration("nf1.relay_cap_refresh", 30*time.Second, "how often an open relayed leg re-reads its address's cap from the serving agent's labels")
-	// An nf1 address served with no account (nfltr
-	// docs/decisions/nf1-anon-2026-11-16.md): direct only, the relay
+	// An nf1 address served with no account (:
+	// direct only, the relay
 	// carries its sessions' signalling. Per replica.
 	_ = flag.Bool("nf1.anon.enabled", false, "take nf1 addresses served with no account (an agent with no credential declaring only capability addresses, each with its registration proof): their sessions' relayed legs carry signalling only; needs nf1.enabled")
 	_ = flag.Duration("nf1.anon.lifetime", time.Hour, "an anonymous registration's lifetime: the relay ends its connection then and the agent registers again")
@@ -508,10 +506,10 @@ const (
 )
 
 // CheckNF1 refuses nf1.enabled without nf1.hosts: such a relay would take
-// no address's declaration (nfltr docs/decisions/nf1-risks-2026-11-14.md);
+// no address's declaration;
 // and nf1.anon.enabled without nf1.enabled, or with a limit that is not
-// positive (nfltr docs/decisions/nf1-anon-2026-11-16.md); and a negative
-// nf1.relay_cap (nf1-relay-cap-2026-11-25.md).
+// positive; and a negative
+// nf1.relay_cap.
 // A relay calls it before it starts.
 func CheckNF1() error {
 	if viper.GetBool("nf1.enabled") && len(viper.GetStringSlice("nf1.hosts")) == 0 {
