@@ -10,6 +10,18 @@ changes listed (from the first tag on).
 
 ## [Unreleased] (v0.19.0: the API changes since v0.18.0)
 
+### Fixed: a re-attach reaches the replaced connection that holds its session (lane DRAINROUTE)
+
+While a rolling update's new process took an agent over, a client whose
+direct path to the old, draining process died re-attached through the
+relay to the newest connection only, whose ABORT ended the stream (nfltr
+`TestOrgTakeoverKeepsOpenStream` under a lost direct path). A path OPEN on
+the reserved service `nfltr-direct` that the newest connection refuses now
+goes on to the agent's older connections here (`core/session/reattach.go`;
+spec/Takeover.tla `ReattachReachesHolder`). No exported API changes. The
+stripped nfltr-relay-core is 21,737,632 bytes with it (linux/amd64,
++12,288): `CORE_SIZE_BUDGET_BYTES` 21,730,000 -> 21,750,000.
+
 ### Added: an open by name, resolved at the open (lane CATOPEN4)
 
 `session.Target.Name` (pb.TCPData `name`, `<where>/<service>` as typed)

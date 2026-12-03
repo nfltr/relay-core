@@ -85,7 +85,7 @@ check-no-legacy-name:
 # frontends it attaches: connect, http, sni); lowered when a cut shrinks it,
 # raised only with the reason in CHANGELOG.md (2026-11-21: 21,710,000, the
 # PROXY protocol reader, lane SCALE-LB).
-CORE_SIZE_BUDGET_BYTES ?= 21730000
+CORE_SIZE_BUDGET_BYTES ?= 21750000
 check-binary-size:
 	CORE_SIZE_BUDGET_BYTES=$(CORE_SIZE_BUDGET_BYTES) ./scripts/check-binary-size.sh
 
