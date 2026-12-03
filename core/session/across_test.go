@@ -154,14 +154,14 @@ func TestAcrossOneRefusal(t *testing.T) {
 	}
 }
 
-// cutSession is an open session that records its Close.
+// cutSession is an open session that records its Reset.
 type cutSession struct {
 	peerlink.Session
 	once   sync.Once
 	closed chan struct{}
 }
 
-func (s *cutSession) Close() error {
+func (s *cutSession) Reset() error {
 	s.once.Do(func() { close(s.closed) })
 	return nil
 }
@@ -204,11 +204,11 @@ func TestRecheckAcrossCutsARevokedSession(t *testing.T) {
 	select {
 	case <-opened[0].closed:
 	default:
-		t.Fatal("the vendor's session was not closed")
+		t.Fatal("the vendor's session was not reset")
 	}
 	select {
 	case <-opened[1].closed:
-		t.Fatal("the account's own session was closed")
+		t.Fatal("the account's own session was reset")
 	default:
 	}
 	out.Release()

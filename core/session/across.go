@@ -13,7 +13,6 @@ package session
 
 import (
 	"context"
-	"io"
 	"strings"
 	"sync"
 
@@ -98,8 +97,12 @@ type heldAcross struct {
 	caller  identity.Principal
 	agentID string
 	org     string
-	cut     io.Closer
+	cut     resetter
 }
+
+// resetter ends a session as failed (peerlink.Session.Reset): its
+// opener reads an error, never an end of stream.
+type resetter interface{ Reset() error }
 
 // acrossHeld is a Core's open sessions into other accounts.
 type acrossHeld struct {
@@ -109,7 +112,7 @@ type acrossHeld struct {
 
 // holdAcross holds s, caller's session to agentID admitted by org's
 // grant, until the returned release (which also runs release).
-func (c *Core) holdAcross(caller identity.Principal, agentID, org string, s io.Closer, release func()) func() {
+func (c *Core) holdAcross(caller identity.Principal, agentID, org string, s resetter, release func()) func() {
 	h := &heldAcross{caller: caller, agentID: agentID, org: org, cut: s}
 	c.acrossHeld.mu.Lock()
 	if c.acrossHeld.m == nil {
@@ -130,7 +133,8 @@ func (c *Core) holdAcross(caller identity.Principal, agentID, org string, s io.C
 // RecheckAcross asks the reach decision again for every open session
 // organisation org's grants admitted and ends those it now refuses (a
 // revoked grant: Reach.tla ReadStatus, RevokeCutsCrossSession, mutant
-// xorg-revoked-grant); a decision that fails keeps the session (the next
+// xorg-revoked-grant) as failed (a reset: a cut stream is never taken
+// for a whole one); a decision that fails keeps the session (the next
 // status asks again). It returns how many it ended. The composition calls
 // it when it takes a newer status of org.
 func (c *Core) RecheckAcross(org string) int {
@@ -145,7 +149,7 @@ func (c *Core) RecheckAcross(org string) int {
 	n := 0
 	for _, h := range held {
 		if ok, err := c.Dispatcher.ReachAcross(h.caller, h.agentID, h.org); err == nil && !ok {
-			_ = h.cut.Close()
+			_ = h.cut.Reset()
 			n++
 		}
 	}
