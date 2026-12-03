@@ -758,8 +758,19 @@ func (d *TCPDispatcher) onward(ctx context.Context, ep TCPEndpoint) (peerlink.Se
 	return d.onwardLocal(ctx, ep, as)
 }
 
-// onwardLocal is onward to the agent of stream as, here.
+// onwardLocal is onward to the agent of stream as, here; a re-attach the
+// newest connection refuses goes on to the older ones (reattaching).
 func (d *TCPDispatcher) onwardLocal(ctx context.Context, ep TCPEndpoint, as *tcpAgentStream) (peerlink.Session, func(), error) {
+	s, release, err := d.onwardStream(ctx, ep, as)
+	if err != nil {
+		return nil, nil, err
+	}
+	s, release = d.reattaching(ctx, ep, as, s, release)
+	return s, release, nil
+}
+
+// onwardStream is onwardLocal on stream as only.
+func (d *TCPDispatcher) onwardStream(ctx context.Context, ep TCPEndpoint, as *tcpAgentStream) (peerlink.Session, func(), error) {
 	if ep.NF1 != ([agentservices.RIDSize]byte{}) {
 		if as = d.nf1Stream(ctx, ep.AgentID, ep.NF1); as == nil {
 			return nil, nil, errNF1Undeclared
