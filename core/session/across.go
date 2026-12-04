@@ -3,8 +3,7 @@
 
 package session
 
-// A dial into another account (relay-server
-// docs/decisions/cross-account-org-reach-2026-12-03.md; spec/Reach.tla
+// A dial into another account (the relay server spec/Reach.tla
 // XDial, XAnswer, ReadStatus): the open names the organisation in its own
 // field and a machine of it by name; the CrossPolicy resolves and admits
 // it; every dial it does not admit gets one answer; an admitted session

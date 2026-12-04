@@ -34,7 +34,7 @@ func (t *TCPDispatcher) OpenShareMeter(p metrics.Path, agentID, share string) *m
 
 // OpenPayerMeter is OpenMeter of a session payer pays for ("": the agent's
 // owner): a session into another account is its dialer's, never the
-// agent's owner's (relay-server spec/Metering.tla CrossChargedToDialer,
+// agent's owner's (the relay server spec/Metering.tla CrossChargedToDialer,
 // mutants cross-owner-pays, cross-both-pay).
 func (d *Dispatcher) OpenPayerMeter(p metrics.Path, agentID, payer string) *metrics.Meter {
 	if payer == "" {

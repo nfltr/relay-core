@@ -143,7 +143,7 @@ type Opened struct {
 	Release func()
 	// Payer, when not empty, is the account that pays for the session in
 	// place of the agent's owner: the caller's, for a session into another
-	// account (relay-server spec/Metering.tla CrossChargedToDialer).
+	// account (the relay server spec/Metering.tla CrossChargedToDialer).
 	Payer string
 }
 

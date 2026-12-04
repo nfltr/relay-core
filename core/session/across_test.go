@@ -61,7 +61,7 @@ func newAcross(t *testing.T) (*Dispatcher, *crossPolicy) {
 	d.TCPDispatcher = NewTCPDispatcher(slog.New(slog.DiscardHandler), nil, nil)
 	x := &crossPolicy{names: map[string]identity.MachineID{"db": testMachine("db"), "web": testMachine("web")}, grants: map[identity.MachineID]bool{testMachine("db"): true}}
 	d.Cross = x
-	d.MachineOwner = func(m identity.MachineID) (string, error) { // the composition's (relay-server machineOwner)
+	d.MachineOwner = func(m identity.MachineID) (string, error) { // the composition's (the relay server's machineOwner)
 		if m == testMachine("db") || m == testMachine("web") {
 			return acrossCustomer, nil
 		}
