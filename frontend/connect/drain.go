@@ -85,6 +85,13 @@ func (c *Clients) add(m *dataplane.Mux) (done func()) {
 	}
 }
 
+// draining reports whether the drain started.
+func (c *Clients) draining() bool {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return !c.deadline.IsZero()
+}
+
 // Drain drains every connection until deadline and returns once each
 // closed: its sessions ended, or the deadline cut them.
 func (c *Clients) Drain(deadline time.Time) {

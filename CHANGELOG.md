@@ -10,6 +10,18 @@ changes listed (from the first tag on).
 
 ## [Unreleased] (v0.19.0: the API changes since v0.18.0)
 
+### Fixed: an nf1 open during a relay restart is answered draining, not "not served"
+
+A relay draining for a restart answered an nf1 open it could not serve
+here (the address's agent already moved to the new process; the open
+crossed the relay's GOAWAY) "not served" (AGENT_OFFLINE), which a client
+takes as final. It now answers `ERROR_REASON_RELAY_DRAINING` once its
+drain started, on which relay's client opens again on a new data
+connection and reaches the new process
+(`TestNF1OpenWhileDrainingIsDraining`). A browser's session reads it as
+close 4004 (refused, the reason named), as before for this reason. No API
+change.
+
 ### Added: a dial into another account, by an organisation's grant
 
 `session.Target.Org` (pb.TCPData `org`) names an organisation of another
