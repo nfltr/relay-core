@@ -79,12 +79,19 @@ func limitRefusal(reason string) error {
 // capability address (pb.TCPData.nf1_rid) to the agent serving it, for any
 // caller, with or without a credential: the address carries its own trust.
 // Its refusals name no agent; unknown, offline and disabled are one answer
-// (session.NF1NotServed). caller is the data connection's principal (none:
+// (session.NF1NotServed), RELAY_DRAINING once the relay drains. caller is the data connection's principal (none:
 // no credential, a browser's): every caller but the agent's owner counts
 // against the address's daily cap (nf1cap.go).
 func (f *Frontend) serveNF1Session(r *http.Request, caller identity.Principal, open *pb.TCPData, s peerlink.Session, enabled bool) {
 	session.Forward(f.Logger, session.ChainConnect, s, open.GetAnswer(), func(ctx context.Context) (peerlink.Session, func(), error) {
 		refuse := func(reason relayv1.ErrorReason, msg string) error {
+			if reason == relayv1.ErrorReason_ERROR_REASON_AGENT_OFFLINE && f.Clients.draining() {
+				// Not served here while the relay drains for a restart: the
+				// address's agent may have moved to the new process, which
+				// the client's next open reaches (relay client/nf1 Dial
+				// opens again on this answer, never on "not served").
+				reason, msg = relayv1.ErrorReason_ERROR_REASON_RELAY_DRAINING, "the relay is draining"
+			}
 			metrics.RecordConnectSession(true, reason.String())
 			return dataplane.Refusal(reason, msg)
 		}
