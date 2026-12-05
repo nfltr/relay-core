@@ -242,3 +242,60 @@ func TestNF1TwoServers(t *testing.T) {
 		t.Errorf("a udp address's open names %q, want %q", target, agentservices.DatagramTarget("clip"))
 	}
 }
+
+// TestNF1OpenHoldsMissesInTheHandoverWindow (the relay server
+// spec/Handover.tla, the new process's miss hold, as
+// TestOpenHoldsMissesLongerInTheHandoverWindow for an open by agent): a
+// process that took the listening socket while the one before it still
+// holds the agents holds an nf1 open of an address no agent serves here
+// up to MissHold while HoldMissesUntil has not passed: an agent that
+// moves meanwhile gets the session (Unhold); none that comes is "not
+// served" at H (Miss). After the window "not served" is at once.
+func TestNF1OpenHoldsMissesInTheHandoverWindow(t *testing.T) {
+	const h = time.Second
+	ctx := context.Background()
+	inv := nf1Inventory(t)
+	store := inv.(directory.SessionStore)
+	rid := [agentservices.RIDSize]byte{0xab, 2}
+	decl := agentservices.Format([]agentservices.Decl{{Name: "clip", Kind: agentservices.TCP, E2EE: agentservices.E2EEOn, NF1: rid}})
+	claimed := make(chan directory.Session, 1) // the moved agent's record
+	td := NewTCPDispatcher(slog.New(slog.DiscardHandler), nil, directory.NewNoOpInventory())
+	td.Links = linkOpenerFunc(func(context.Context, TCPEndpoint) (PeerSession, error) { return &overlapSession{}, nil })
+	d := &Dispatcher{Agents: &util.SyncMap[string, *HTTPStream]{}, IPInventory: inv, Logger: slog.New(slog.DiscardHandler)}
+	c := &Core{Dispatcher: d, TCPDispatcher: td, DialPolicy: func() (int, time.Duration) { return 1, time.Millisecond }, MissHold: h}
+	c.Reach = func(context.Context, identity.Principal, Target) (string, string, error) { return "", "", ErrRefused }
+	open := func() (string, time.Duration, error) {
+		start := time.Now()
+		out, err := c.Open(ctx, identity.Principal{}, Target{NF1: rid, E2EE: true})
+		return out.AgentID, time.Since(start), err
+	}
+	notServed := func(err error) bool {
+		var r *Refusal
+		return errors.As(err, &r) && r.Msg == NF1NotServed
+	}
+
+	c.HoldMissesUntil = time.Now().Add(time.Hour)
+	if _, took, err := open(); !notServed(err) || took < h {
+		t.Errorf("in the window, an address no agent comes for: %v after %v, want not served after %v", err, took, h)
+	}
+	moved := time.AfterFunc(300*time.Millisecond, func() { // the agent moves here within H
+		rec, err := store.ClaimSession(ctx, "o1", directory.Session{Since: time.Now(), Services: decl}, nil, nil, time.Minute)
+		if err != nil {
+			t.Error(err)
+		}
+		claimed <- rec
+	})
+	defer moved.Stop()
+	if agent, took, err := open(); err != nil || agent != "o1" || took >= h {
+		t.Errorf("in the window, an agent that moves within H: %q, %v after %v, want o1", agent, err, took)
+	}
+	if err := inv.(interface {
+		DeleteSession(context.Context, string, directory.Session) error
+	}).DeleteSession(ctx, "o1", <-claimed); err != nil {
+		t.Fatal(err)
+	}
+	c.HoldMissesUntil = time.Now().Add(-time.Second)
+	if _, took, err := open(); !notServed(err) || took >= offlineRecheck {
+		t.Errorf("after the window: %v after %v, want not served at once", err, took)
+	}
+}

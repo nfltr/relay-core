@@ -39,8 +39,7 @@ func nf1NotServed() *Refusal {
 // DialError (the last dial's, when every one failed) does, for the
 // frontend's log only.
 func (c *Core) openNF1(ctx context.Context, t Target) (Opened, error) {
-	idx, ok := c.Dispatcher.IPInventory.(directory.NF1Index)
-	if !ok {
+	if _, ok := c.Dispatcher.IPInventory.(directory.NF1Index); !ok {
 		return Opened{}, nf1NotServed()
 	}
 	budget := c.routeBudget
@@ -49,6 +48,40 @@ func (c *Core) openNF1(ctx context.Context, t Target) (Opened, error) {
 	}
 	route, cancel := context.WithTimeout(ctx, budget)
 	defer cancel()
+	if c.MissHold <= 0 || !time.Now().Before(c.HoldMissesUntil) {
+		return c.openNF1On(route, t)
+	}
+	// A handover (Core.HoldMissesUntil): the address's agent may still be
+	// moving here from the process before, so "not served" is held up to
+	// MissHold, asked again as an agent's stream registers here and every
+	// offlineRecheck (the relay server spec/Handover.tla, the new
+	// process's miss hold; reachHeld for an open by agent).
+	hold := time.NewTimer(c.MissHold)
+	defer hold.Stop()
+	for {
+		registered := c.TCPDispatcher.nextRegistration() // before the read: none is missed
+		out, err := c.openNF1On(route, t)
+		if r, ok := errors.AsType[*Refusal](err); !ok || r.Msg != NF1NotServed {
+			return out, err
+		}
+		recheck := time.NewTimer(offlineRecheck)
+		select {
+		case <-registered:
+		case <-recheck.C:
+		case <-hold.C:
+			recheck.Stop()
+			return out, err
+		case <-route.Done():
+			recheck.Stop()
+			return out, err
+		}
+		recheck.Stop()
+	}
+}
+
+// openNF1On is openNF1's one read of the index and its dials, within route.
+func (c *Core) openNF1On(route context.Context, t Target) (Opened, error) {
+	idx := c.Dispatcher.IPInventory.(directory.NF1Index) // openNF1 checked it
 	dirUnavailable := &Refusal{Reason: relayv1.ErrorReason_ERROR_REASON_DIRECTORY_UNAVAILABLE, Msg: "the relay's directory is unavailable"}
 	agents, err := idx.NF1Agents(route, t.NF1)
 	if err != nil {
