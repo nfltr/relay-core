@@ -19,8 +19,12 @@ takes as final. It now answers `ERROR_REASON_RELAY_DRAINING` once its
 drain started, on which relay's client opens again on a new data
 connection and reaches the new process
 (`TestNF1OpenWhileDrainingIsDraining`). A browser's session reads it as
-close 4004 (refused, the reason named), as before for this reason. No API
-change.
+close 4004 (refused, the reason named), as before for this reason. The
+new process of the restart holds an nf1 open of an address no agent serves
+there yet up to `Core.MissHold` within `Core.HoldMissesUntil`, as it holds
+an open by agent: the agent moving from the old process gets the session,
+"not served" comes at the hold's end
+(`TestNF1OpenHoldsMissesInTheHandoverWindow`). No API change.
 
 ### Added: a dial into another account, by an organisation's grant
 
